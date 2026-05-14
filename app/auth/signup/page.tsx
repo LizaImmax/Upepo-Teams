@@ -2,9 +2,12 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { signIn } from "next-auth/react";
+import { useRouter } from "next/navigation";
 import { Github, Mail, CheckCircle2 } from "lucide-react";
 
 export default function SignUpPage() {
+  const router = useRouter();
   const [formData, setFormData] = useState({
     fullName: "",
     email: "",
@@ -12,16 +15,76 @@ export default function SignUpPage() {
     confirmPassword: "",
     agreeToTerms: false,
   });
+  const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // TODO: Implement NextAuth sign up
-    console.log("Sign up:", formData);
+    setError("");
+    
+    if (!formData.agreeToTerms) {
+      setError("Please agree to the terms and conditions");
+      return;
+    }
+
+    if (formData.password !== formData.confirmPassword) {
+      setError("Passwords do not match");
+      return;
+    }
+
+    if (formData.password.length < 8) {
+      setError("Password must be at least 8 characters");
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      // Call signup API endpoint
+      const response = await fetch("/api/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: formData.fullName,
+          email: formData.email,
+          password: formData.password,
+        }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        setError(data.message || "Sign up failed");
+        return;
+      }
+
+      // Sign in the user after signup
+      const result = await signIn("credentials", {
+        email: formData.email,
+        password: formData.password,
+        redirect: false,
+      });
+
+      if (result?.ok) {
+        router.push("/dashboard");
+      } else {
+        setError("Sign up successful, but automatic sign in failed. Please sign in manually.");
+      }
+    } catch (err) {
+      setError("An error occurred. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const handleOAuthSignUp = (provider: string) => {
-    // TODO: Implement NextAuth OAuth sign up
-    console.log("OAuth sign up with:", provider);
+  const handleOAuthSignUp = async (provider: string) => {
+    try {
+      await signIn(provider, {
+        redirect: true,
+        callbackUrl: "/dashboard",
+      });
+    } catch (err) {
+      setError("OAuth sign up failed. Please try again.");
+    }
   };
 
   const handleChange = (field: string, value: string | boolean) => {
@@ -116,20 +179,30 @@ export default function SignUpPage() {
                 {/* OAuth Buttons */}
                 <div className="space-y-3 mb-6">
                   <button
+                    type="button"
                     onClick={() => handleOAuthSignUp("github")}
-                    className="w-full flex items-center justify-center gap-3 px-6 py-3 border-2 border-slate-300 rounded-lg hover:bg-slate-50 transition font-semibold text-slate-700"
+                    disabled={isLoading}
+                    className="w-full flex items-center justify-center gap-3 px-6 py-3 border-2 border-slate-300 rounded-lg hover:bg-slate-50 transition font-semibold text-slate-700 disabled:opacity-50"
                   >
                     <Github className="w-5 h-5" />
                     Continue with GitHub
                   </button>
                   <button
+                    type="button"
                     onClick={() => handleOAuthSignUp("google")}
-                    className="w-full flex items-center justify-center gap-3 px-6 py-3 border-2 border-slate-300 rounded-lg hover:bg-slate-50 transition font-semibold text-slate-700"
+                    disabled={isLoading}
+                    className="w-full flex items-center justify-center gap-3 px-6 py-3 border-2 border-slate-300 rounded-lg hover:bg-slate-50 transition font-semibold text-slate-700 disabled:opacity-50"
                   >
                     <Mail className="w-5 h-5" />
                     Continue with Google
                   </button>
                 </div>
+
+                {error && (
+                  <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm">
+                    {error}
+                  </div>
+                )}
 
                 <div className="relative mb-6">
                   <div className="absolute inset-0 flex items-center">
@@ -222,9 +295,10 @@ export default function SignUpPage() {
 
                   <button
                     type="submit"
-                    className="w-full bg-gradient-to-r from-upepo-blue to-upepo-teal text-white px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition"
+                    disabled={isLoading}
+                    className="w-full bg-gradient-to-r from-upepo-blue to-upepo-teal text-white px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition disabled:opacity-50"
                   >
-                    Create Account
+                    {isLoading ? "Creating Account..." : "Create Account"}
                   </button>
                 </form>
 

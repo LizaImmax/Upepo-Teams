@@ -344,6 +344,114 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Testimonials Section */}
+      <section className="py-20 bg-slate-50 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center mb-16">
+            <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-4">
+              Success Stories from Our Community
+            </h2>
+            <p className="text-xl text-slate-600">
+              Real people, real results, real careers transformed
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-8">
+            {[
+              {
+                name: "Sarah Chen",
+                role: "Software Engineer at Google",
+                image: "📱",
+                quote: "Upepo Teams helped me go from bootcamp graduate to Google engineer. The real-world projects were exactly what I needed to stand out. My team and mentor believed in me when I doubted myself.",
+              },
+              {
+                name: "Marcus Johnson",
+                role: "Startup Co-founder",
+                image: "🚀",
+                quote: "I built my first product idea into reality through Upepo. The team collaboration and mentor guidance turned my side project into a revenue-generating startup. Now we're raising our Series A.",
+              },
+              {
+                name: "Priya Patel",
+                role: "Product Manager at Stripe",
+                image: "💼",
+                quote: "The portfolio I built through Upepo Teams was my ticket to tech. Three projects. Three different industries. One comprehensive portfolio that opened doors everywhere I applied.",
+              },
+            ].map((testimonial) => (
+              <div key={testimonial.name} className="bg-white rounded-xl p-8 shadow-sm border border-slate-200">
+                <div className="flex items-center gap-4 mb-4">
+                  <div className="w-12 h-12 bg-gradient-to-br from-upepo-blue to-upepo-teal rounded-full flex items-center justify-center text-2xl">
+                    {testimonial.image}
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-slate-900">{testimonial.name}</h4>
+                    <p className="text-sm text-slate-600">{testimonial.role}</p>
+                  </div>
+                </div>
+                <div className="flex gap-1 mb-4">
+                  {[...Array(5)].map((_, i) => (
+                    <span key={i} className="text-energeticOrange">★</span>
+                  ))}
+                </div>
+                <p className="text-slate-600 italic">"{testimonial.quote}"</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* FAQ Section */}
+      <section className="py-20 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-3xl mx-auto">
+          <div className="text-center mb-16">
+            <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-4">
+              Frequently Asked Questions
+            </h2>
+            <p className="text-xl text-slate-600">
+              Have questions? We've got answers
+            </p>
+          </div>
+
+          <div className="space-y-6">
+            {[
+              {
+                question: "Do I need experience to join?",
+                answer: "No experience required! We have projects at all levels: beginner, intermediate, and advanced. You'll learn by doing, and our mentors will guide you every step of the way.",
+              },
+              {
+                question: "How much time does this take?",
+                answer: "Most projects run for 8-10 weeks. We recommend committing 10-15 hours per week, though you can adjust based on your schedule. Async-friendly teams are available for different timezones.",
+              },
+              {
+                question: "Can I see example portfolios?",
+                answer: "Absolutely! Check out our portfolio showcase to see real projects built by our community members. You'll get ideas for your own portfolio.",
+              },
+              {
+                question: "How do mentors work?",
+                answer: "Mentors are experienced professionals who guide your team throughout the project. They review code, help with architecture decisions, and share career insights. Group mentorship is included free, 1-on-1 sessions are for Pro and Elite members.",
+              },
+              {
+                question: "What happens after my project ends?",
+                answer: "Your work doesn't end at the finish line. You'll showcase your project to the community, add it to your portfolio, and stay connected with your teammates. Many continue collaborating after the official project ends.",
+              },
+              {
+                question: "Is there a job placement guarantee?",
+                answer: "We don't guarantee jobs, but 70% of our Elite members get offers within 6 months. We provide resume coaching, interview prep, and access to our job board. The real value comes from building a strong portfolio and professional network.",
+              },
+            ].map((faq, idx) => (
+              <details key={idx} className="group cursor-pointer">
+                <summary className="flex items-center justify-between p-6 bg-slate-50 rounded-lg hover:bg-slate-100 transition">
+                  <h3 className="font-semibold text-slate-900 text-lg">{faq.question}</h3>
+                  <span className="text-2xl text-upepo-blue group-open:rotate-45 transition">+</span>
+                </summary>
+                <p className="p-6 text-slate-600 bg-white border-t border-slate-200 rounded-b-lg">
+                  {faq.answer}
+                </p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* CTA Section */}
       <section className="py-20 bg-gradient-to-r from-upepo-blue to-upepo-teal">
         <div className="max-w-4xl mx-auto text-center px-4 sm:px-6 lg:px-8">

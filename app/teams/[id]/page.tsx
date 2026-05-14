@@ -1,3 +1,7 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useSession } from 'next-auth/react';
 import Link from "next/link";
 import { ArrowLeft, Users, Calendar, Code, Target, CheckCircle2, Clock, MessageSquare, Award, TrendingUp } from "lucide-react";
 

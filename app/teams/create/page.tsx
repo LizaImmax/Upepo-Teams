@@ -1,7 +1,57 @@
+'use client';
+
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from "next/link";
-import { ArrowLeft, Users, Calendar, Code, Target } from "lucide-react";
+import { ArrowLeft, Users, Calendar, Code, Target, Loader } from "lucide-react";
 
 export default function CreateTeamPage() {
+  const router = useRouter();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [formData, setFormData] = useState({
+    name: '',
+    description: '',
+    maxMembers: '6',
+  });
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+
+    try {
+      const response = await fetch('/api/teams', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: formData.name,
+          description: formData.description,
+          maxMembers: parseInt(formData.maxMembers),
+        }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || 'Failed to create team');
+      }
+
+      router.push('/teams');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An error occurred');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Navigation */}
@@ -38,7 +88,12 @@ export default function CreateTeamPage() {
 
         {/* Form */}
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-8">
-          <form className="space-y-8">
+          {error && (
+            <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
+              <p className="text-red-800 font-medium">{error}</p>
+            </div>
+          )}
+          <form onSubmit={handleSubmit} className="space-y-8">
             {/* Team Basics */}
             <div>
               <h2 className="text-xl font-bold text-slate-900 mb-4 flex items-center gap-2">
@@ -53,9 +108,13 @@ export default function CreateTeamPage() {
                   </label>
                   <input
                     type="text"
+                    name="name"
+                    value={formData.name}
+                    onChange={handleChange}
                     placeholder="e.g., Cloud Infrastructure Squad"
                     className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-upepo-blue focus:border-transparent"
                     required
+                    minLength={3}
                   />
                 </div>
 
@@ -64,10 +123,14 @@ export default function CreateTeamPage() {
                     Team Description *
                   </label>
                   <textarea
+                    name="description"
+                    value={formData.description}
+                    onChange={handleChange}
                     rows={4}
                     placeholder="Describe what your team will build and what makes it exciting..."
                     className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-upepo-blue focus:border-transparent"
                     required
+                    minLength={10}
                   />
                 </div>
 
@@ -75,10 +138,17 @@ export default function CreateTeamPage() {
                   <label className="block text-sm font-medium text-slate-700 mb-2">
                     Team Size *
                   </label>
-                  <select className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-upepo-blue focus:border-transparent">
-                    <option>3-4 members</option>
-                    <option>4-5 members</option>
-                    <option selected>5-6 members</option>
+                  <select 
+                    name="maxMembers"
+                    value={formData.maxMembers}
+                    onChange={handleChange}
+                    className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-upepo-blue focus:border-transparent">
+                    <option value="3">3 members</option>
+                    <option value="4">4 members</option>
+                    <option value="5">5 members</option>
+                    <option value="6">6 members</option>
+                    <option value="8">8 members</option>
+                    <option value="10">10 members</option>
                   </select>
                 </div>
               </div>
@@ -229,9 +299,11 @@ export default function CreateTeamPage() {
             <div className="flex gap-4 pt-6 border-t">
               <button
                 type="submit"
-                className="flex-1 bg-upepo-blue text-white px-6 py-3 rounded-lg hover:bg-upepo-blue/90 transition font-semibold"
+                disabled={loading}
+                className="flex-1 bg-upepo-blue text-white px-6 py-3 rounded-lg hover:bg-upepo-blue/90 disabled:opacity-50 transition font-semibold flex items-center justify-center gap-2"
               >
-                Create Team
+                {loading && <Loader className="w-5 h-5 animate-spin" />}
+                {loading ? 'Creating Team...' : 'Create Team'}
               </button>
               <Link
                 href="/teams"

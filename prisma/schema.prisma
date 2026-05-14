@@ -62,6 +62,7 @@ model User {
   email         String    @unique
   name          String?
   image         String?
+  password      String?   // For email/password auth (optional for OAuth users)
   role          UserRole  @default(MEMBER)
   tier          UserTier  @default(FREE)
   bio           String?
@@ -97,6 +98,13 @@ model User {
   receivedFeedback  Feedback[]    @relation("FeedbackTo")
   projects          Project[]     @relation("ProjectCreator")
   applications      TeamApplication[]
+  mentorships       Mentorship[]  @relation("MentorshipMentor")
+  mentees           Mentorship[]  @relation("MentorshipMentee")
+  inviteeInvites    TeamInvite[]  @relation("InviteeRelation")
+  inviterInvites    TeamInvite[]  @relation("InviterRelation")
+  projectMembers    ProjectMember[]
+  subscriptions     Subscription[]
+  portfolios        Portfolio[]
   
   @@index([email])
 }
@@ -127,6 +135,8 @@ model Team {
   members         TeamMember[]
   mentorSessions  MentorSession[]
   checkIns        TeamCheckIn[]
+  portfolios      Portfolio[]
+  invites         TeamInvite[]
   
   @@index([status])
   @@index([projectId])
@@ -198,11 +208,15 @@ model Project {
   creatorId       String
   creator         User     @relation("ProjectCreator", fields: [creatorId], references: [id])
   
+  portfolioId     String?
+  portfolio       Portfolio? @relation(fields: [portfolioId], references: [id], onDelete: SetNull)
+  
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
   
   // Relations
   teams           Team[]
+  projectMembers  ProjectMember[]
   
   @@index([type])
   @@index([difficulty])
@@ -341,3 +355,69 @@ model Feedback {
   @@index([fromUserId])
   @@index([toUserId])
 }
+
+// --- Upepo Teams Additions ---
+model TeamInvite {
+  id         String   @id @default(cuid())
+  teamId     String
+  team       Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  inviteeId  String
+  invitee    User     @relation("InviteeRelation", fields: [inviteeId], references: [id], onDelete: Cascade)
+  inviterId  String
+  inviter    User     @relation("InviterRelation", fields: [inviterId], references: [id], onDelete: Cascade)
+  status     String   @default("pending") // pending, accepted, declined
+  createdAt  DateTime @default(now())
+
+  @@index([teamId])
+  @@index([inviteeId])
+  @@index([inviterId])
+}
+
+model ProjectMember {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      String?
+  joinedAt  DateTime @default(now())
+
+  @@unique([projectId, userId])
+  @@index([projectId])
+  @@index([userId])
+}
+
+model Mentorship {
+  id        String   @id @default(cuid())
+  mentorId  String
+  mentor    User     @relation("MentorshipMentor", fields: [mentorId], references: [id], onDelete: Cascade)
+  menteeId  String
+  mentee    User     @relation("MentorshipMentee", fields: [menteeId], references: [id], onDelete: Cascade)
+  status    String   @default("requested") // requested, matched, completed
+  createdAt DateTime @default(now())
+
+  @@index([mentorId])
+  @@index([menteeId])
+}
+
+model Portfolio {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  teamId    String?
+  team      Team?    @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  projects  Project[]
+  createdAt DateTime @default(now())
+}
+
+model Subscription {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  paystack_subscription_code String
+  status       String
+  expiry       DateTime
+  plan         String
+  createdAt    DateTime @default(now())
+}
+// --- End Upepo Teams Additions ---

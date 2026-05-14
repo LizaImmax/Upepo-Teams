@@ -2,21 +2,51 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { signIn } from "next-auth/react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Github, Mail } from "lucide-react";
 
 export default function SignInPage() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // TODO: Implement NextAuth sign in
-    console.log("Sign in:", email, password);
+    setError("");
+    setIsLoading(true);
+
+    try {
+      const result = await signIn("credentials", {
+        email,
+        password,
+        redirect: false,
+      });
+
+      if (result?.error) {
+        setError("Invalid email or password");
+      } else if (result?.ok) {
+        router.push(searchParams.get("callbackUrl") || "/dashboard");
+      }
+    } catch (err) {
+      setError("An error occurred. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const handleOAuthSignIn = (provider: string) => {
-    // TODO: Implement NextAuth OAuth sign in
-    console.log("OAuth sign in with:", provider);
+  const handleOAuthSignIn = async (provider: string) => {
+    try {
+      await signIn(provider, {
+        redirect: true,
+        callbackUrl: searchParams.get("callbackUrl") || "/dashboard",
+      });
+    } catch (err) {
+      setError("OAuth sign in failed. Please try again.");
+    }
   };
 
   return (
@@ -45,20 +75,30 @@ export default function SignInPage() {
             {/* OAuth Buttons */}
             <div className="space-y-3 mb-6">
               <button
+                type="button"
                 onClick={() => handleOAuthSignIn("github")}
-                className="w-full flex items-center justify-center gap-3 px-6 py-3 border-2 border-slate-300 rounded-lg hover:bg-slate-50 transition font-semibold text-slate-700"
+                disabled={isLoading}
+                className="w-full flex items-center justify-center gap-3 px-6 py-3 border-2 border-slate-300 rounded-lg hover:bg-slate-50 transition font-semibold text-slate-700 disabled:opacity-50"
               >
                 <Github className="w-5 h-5" />
                 Continue with GitHub
               </button>
               <button
+                type="button"
                 onClick={() => handleOAuthSignIn("google")}
-                className="w-full flex items-center justify-center gap-3 px-6 py-3 border-2 border-slate-300 rounded-lg hover:bg-slate-50 transition font-semibold text-slate-700"
+                disabled={isLoading}
+                className="w-full flex items-center justify-center gap-3 px-6 py-3 border-2 border-slate-300 rounded-lg hover:bg-slate-50 transition font-semibold text-slate-700 disabled:opacity-50"
               >
                 <Mail className="w-5 h-5" />
                 Continue with Google
               </button>
             </div>
+
+            {error && (
+              <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm">
+                {error}
+              </div>
+            )}
 
             <div className="relative mb-6">
               <div className="absolute inset-0 flex items-center">
@@ -119,9 +159,10 @@ export default function SignInPage() {
 
               <button
                 type="submit"
-                className="w-full bg-gradient-to-r from-upepo-blue to-upepo-teal text-white px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition"
+                disabled={isLoading}
+                className="w-full bg-gradient-to-r from-upepo-blue to-upepo-teal text-white px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition disabled:opacity-50"
               >
-                Sign In
+                {isLoading ? "Signing in..." : "Sign In"}
               </button>
             </form>
 
