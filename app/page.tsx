@@ -53,28 +53,28 @@ export default function Home() {
         <div className="max-w-7xl mx-auto">
           <div className="text-center max-w-4xl mx-auto">
             <h1 className="text-5xl md:text-6xl font-bold text-slate-900 mb-6">
-              Transform Learning into
+              Build Real Products with
               <span className="bg-gradient-to-r from-upepo-blue to-upepo-teal bg-clip-text text-transparent">
-                {" "}Real Impact
+                {" "}Your Team
               </span>
             </h1>
             <p className="text-xl text-slate-600 mb-8 leading-relaxed">
-              Your knowledge is powerful, now let's put it into action. Join a team, 
-              build real projects, and grow together with peers and mentors who believe in your potential.
+              Stop learning in isolation. Join a team of collaborators, ship real projects, and build a portfolio 
+              that gets you hired. Mentors guide you. Your teammates push you. You grow together.
             </p>
             <div className="flex gap-4 justify-center">
               <Link 
-                href="/auth/signup"
+                href="/teams"
                 className="inline-flex items-center gap-2 bg-upepo-blue text-white px-8 py-4 rounded-lg text-lg font-semibold hover:bg-upepo-blue/90 transition"
               >
-                Join Your Team Today
+                Find a Team
                 <ArrowRight className="w-5 h-5" />
               </Link>
               <Link 
-                href="#how-it-works"
+                href="/teams/create"
                 className="inline-flex items-center gap-2 bg-white text-slate-900 px-8 py-4 rounded-lg text-lg font-semibold border-2 border-slate-200 hover:border-slate-300 transition"
               >
-                Learn More
+                Create a Team
               </Link>
             </div>
           </div>
@@ -101,18 +101,18 @@ export default function Home() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto">
             <h2 className="text-3xl md:text-4xl font-bold mb-6">
-              Your Skills Deserve a Stage
+              Alone You Learn. Together You Build.
             </h2>
             <p className="text-xl text-slate-300 mb-12">
-              You've learned the tools. You've built the knowledge. Now it's time to put 
-              everything into action, to build something real, with people who believe in 
-              what you can achieve together.
+              Learning is just the beginning. Real growth happens when you collaborate with a team, 
+              tackle real projects, and ship something that matters. Your teammates and mentors will 
+              support you every step of the way.
             </p>
             <div className="grid md:grid-cols-3 gap-6 text-left">
               {[
-                { icon: "📚", title: "You've Been Learning", desc: "Courses completed. Skills sharpened. Knowledge ready to be unleashed." },
-                { icon: "🚀", title: "Now You're Building", desc: "Real projects. Real teammates. Real impact you can see and share." },
-                { icon: "✨", title: "Soon You're Thriving", desc: "Confidence earned. Portfolio proven. Doors opening to what's next." },
+                { icon: "🎯", title: "Find Your Team", desc: "Connect with passionate collaborators who bring different skills and perspectives to build something great together." },
+                { icon: "🚀", title: "Build Real Projects", desc: "Work on products that matter. Ship features. Deploy code. See your impact in the real world." },
+                { icon: "✨", title: "Grow Together", desc: "Mentors guide your team. You learn from each other. You celebrate wins together. Stronger as one." },
               ].map((item) => (
                 <div key={item.title} className="bg-white/10 backdrop-blur-sm rounded-lg p-6">
                   <div className="text-4xl mb-3">{item.icon}</div>
@@ -130,10 +130,10 @@ export default function Home() {
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
             <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-4">
-              Your Journey: Learn, Execute, Reflect, Grow
+              How Team Collaboration Works
             </h2>
             <p className="text-xl text-slate-600">
-              Transform your skills into real-world experience, one project at a time
+              From forming your team to shipping your first real product
             </p>
           </div>
 
@@ -141,28 +141,28 @@ export default function Home() {
             {[
               {
                 week: "Week 1",
-                title: "Team Formation",
-                desc: "Join or create a team. Meet your mentor. Define roles.",
+                title: "Assemble Your Crew",
+                desc: "Form your team. Meet your teammates. Find your mentor. Define who does what.",
               },
               {
                 week: "Week 2",
-                title: "Learning & Planning",
-                desc: "Fill knowledge gaps. Plan architecture. Set up workflow.",
+                title: "Plan Together",
+                desc: "Align as a team. Design the architecture. Set up your workflow. Get your mentor's input.",
               },
               {
                 week: "Weeks 3-8",
-                title: "Build & Execute",
-                desc: "Weekly sprints. Daily standups. Code reviews. Iterate.",
+                title: "Ship Together",
+                desc: "Sprints. Standups. Code reviews. Help each other solve problems. Ship features.",
               },
               {
                 week: "Week 9",
-                title: "Reflect & Document",
-                desc: "Team retro. Portfolio case study. Peer feedback.",
+                title: "Learn from Wins & Mistakes",
+                desc: "Team retrospective. Document what you built. Get feedback from peers. Celebrate wins.",
               },
               {
                 week: "Week 10",
-                title: "Showcase & Launch",
-                desc: "Public demo. Share portfolio. Join alumni network.",
+                title: "Ship & Tell the Story",
+                desc: "Public demo of what you built. Portfolio case study. Network with other teams.",
               },
             ].map((phase, idx) => (
               <div key={idx} className="relative">
@@ -188,10 +188,10 @@ export default function Home() {
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
             <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-4">
-              Your Skills, Your Growth, Your Community
+              Everything You Need to Collaborate & Ship
             </h2>
             <p className="text-xl text-slate-600">
-              Every voice matters, your contribution shapes the outcome
+              Team formation, real projects, expert guidance, and a portfolio that proves it all
             </p>
           </div>
 
@@ -199,23 +199,23 @@ export default function Home() {
             {[
               {
                 icon: <Users className="w-8 h-8" />,
-                title: "Find Your Crew",
-                desc: "Connect with teammates who share your passion. Together, you'll tackle challenges and celebrate wins.",
+                title: "Form & Join Teams",
+                desc: "Build teams around shared projects. Real-time collaboration, team chat, shared workspaces. Find your crew and start working together immediately.",
               },
               {
                 icon: <Target className="w-8 h-8" />,
-                title: "Real Projects, Real Impact",
-                desc: "Dive into community-driven, company-sponsored, or social impact projects that matter.",
+                title: "Built-In Collaboration Tools",
+                desc: "Project management, code reviews, pair programming setup, task tracking, and team roles. Everything you need to work as one unit.",
               },
               {
                 icon: <Award className="w-8 h-8" />,
-                title: "Guided by Experts",
-                desc: "Learn from mentors who believe in you and help you navigate every step of your journey.",
+                title: "Mentor-Guided Teams",
+                desc: "Your mentor guides YOUR TEAM's decisions, architecture, and strategy. They unblock problems. But the work and delivery is on you and your crew.",
               },
               {
                 icon: <Briefcase className="w-8 h-8" />,
-                title: "Showcase Your Growth",
-                desc: "Build a portfolio that tells your story, from challenge to solution to real results.",
+                title: "Ship Real Products & Own It",
+                desc: "Deploy together. Own the outcome. Build a portfolio that proves you shipped with a team. That's what separates you from solo learners.",
               },
             ].map((feature) => (
               <div key={feature.title} className="bg-white rounded-xl p-8 shadow-sm border border-slate-200">
@@ -252,11 +252,12 @@ export default function Home() {
               </div>
               <ul className="space-y-4 mb-8">
                 {[
-                  "Join 1 team per year (10 weeks / 1 project)",
+                  "Join 1 team per year (1 project)",
+                  "Team size: up to 5 members",
+                  "Basic collaboration tools",
                   "Access community projects",
-                  "Basic portfolio",
-                  "Group mentorship",
-                  "Team collaboration tools",
+                  "Basic portfolio showcase",
+                  "Group mentorship sessions",
                 ].map((feature) => (
                   <li key={feature} className="flex items-start gap-3">
                     <span className="text-upepo-blue">✓</span>
@@ -285,10 +286,12 @@ export default function Home() {
               <ul className="space-y-4 mb-8">
                 {[
                   "Join unlimited teams",
-                  "All project types",
-                  "Group mentor sessions",
-                  "Enhanced portfolio",
-                  "Priority project selection",
+                  "Unlimited team size",
+                  "Advanced collaboration tools",
+                  "Real-time project management",
+                  "Team chat & integrations",
+                  "Priority mentor guidance",
+                  "Enhanced portfolio features",
                   "All free features",
                 ].map((feature) => (
                   <li key={feature} className="flex items-start gap-3">
@@ -318,14 +321,17 @@ export default function Home() {
               <ul className="space-y-4 mb-8">
                 {[
                   "Everything in Pro",
-                  "Monthly 1-on-1 mentor sessions",
+                  "Unlimited teams & team size",
+                  "Premium collaboration features",
+                  "1-on-1 team mentorship",
+                  "Advanced project management",
+                  "Private team workspaces",
                   "Personalized career coaching",
-                  "Advanced portfolio features",
                   "Resume & interview coaching",
                   "Job board access",
                   "Exclusive networking events",
-                  "Early access to new features",
-                  "Elite badge on your profile",
+                  "Early access to features",
+                  "Elite team badge",
                 ].map((feature) => (
                   <li key={feature} className="flex items-start gap-3">
                     <span>✓</span>
@@ -456,16 +462,16 @@ export default function Home() {
       <section className="py-20 bg-gradient-to-r from-upepo-blue to-upepo-teal">
         <div className="max-w-4xl mx-auto text-center px-4 sm:px-6 lg:px-8">
           <h2 className="text-3xl md:text-4xl font-bold text-white mb-6">
-            Ready to Step Into Your Full Potential?
+            Ready to Build Something Real with Your Team?
           </h2>
           <p className="text-xl text-white/90 mb-8">
-            Join a community where learning meets doing, where your skills transform into real impact
+            Form your crew, tackle a real project, ship features, and build a portfolio that proves you can collaborate and deliver
           </p>
           <Link 
             href="/auth/signup"
             className="inline-flex items-center gap-2 bg-white text-upepo-blue px-8 py-4 rounded-lg text-lg font-semibold hover:bg-white/90 transition"
           >
-            Join the Movement
+            Create or Join a Team
             <ArrowRight className="w-5 h-5" />
           </Link>
         </div>
