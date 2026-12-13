@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
 
+export const metadata = { title: "Sign-in problem · Upepo Teams" };
+
 const messages: Record<string, string> = {
   Configuration:
     "Sign-in is temporarily unavailable because of a server configuration problem. Please try again later.",
@@ -24,7 +26,7 @@ export default function AuthErrorPage({ searchParams }: { searchParams: { error?
         <h1 className="text-2xl font-bold text-slate-900 mb-2">Couldn&apos;t sign you in</h1>
         <p className="text-slate-600 mb-6">{message}</p>
         <div className="flex gap-3 justify-center">
-          <Link href="/auth/signin" className="px-5 py-2.5 bg-energeticOrange text-white rounded-lg font-semibold hover:bg-orange-600 transition">
+          <Link href="/auth/signin" className="px-5 py-2.5 bg-energeticOrange text-white rounded-lg font-semibold hover:bg-orange-800 transition">
             Try again
           </Link>
           <Link href="/" className="px-5 py-2.5 border border-slate-300 rounded-lg font-semibold text-slate-700 hover:bg-slate-50 transition">

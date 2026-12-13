@@ -25,6 +25,7 @@ export const teamCreateSchema = z.object({
 });
 export const teamUpdateSchema = teamCreateSchema.partial().extend({
   status: z.enum(["FORMING", "ACTIVE", "COMPLETED", "ARCHIVED"]).optional(),
+  aiSummaries: z.boolean().optional(),
 });
 
 export const projectTypes = ["COMMUNITY_PROPOSED", "COMPANY_SPONSORED", "OPEN_SOURCE", "SOCIAL_IMPACT"] as const;
@@ -59,6 +60,7 @@ export const portfolioCreateSchema = z.object({
   techStack: stringList.optional(),
   skills: stringList.optional(),
   isPublic: z.boolean().optional(),
+  teamId: z.string().min(1).nullish().or(z.literal("").transform(() => null)),
 });
 export const portfolioUpdateSchema = portfolioCreateSchema.partial();
 

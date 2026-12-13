@@ -10,16 +10,22 @@ export function initials(name: string) {
 }
 
 export function Avatar({ name, image, size = "md" }: { name: string; image?: string | null; size?: keyof typeof sizes }) {
-  if (image) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={image} alt="" className={`${sizes[size]} rounded-full object-cover shrink-0`} />;
-  }
-  return (
+  const fallback = (extra = "") => (
     <span
       aria-hidden
-      className={`${sizes[size]} rounded-full bg-gradient-to-br from-trustworthyBlue to-upepo-teal text-white font-bold flex items-center justify-center shrink-0`}
+      className={`${sizes[size]} rounded-full bg-gradient-to-br from-trustworthyBlue to-upepo-teal text-white font-bold items-center justify-center shrink-0 ${extra || "flex"}`}
     >
       {initials(name)}
     </span>
+  );
+  if (!image) return fallback();
+  // In low-data mode the photo isn't loaded (display:none images aren't fetched
+  // lazily), and initials show instead.
+  return (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={image} alt="" loading="lazy" className={`${sizes[size]} rounded-full object-cover shrink-0 lite:hidden`} />
+      {fallback("hidden lite:flex")}
+    </>
   );
 }

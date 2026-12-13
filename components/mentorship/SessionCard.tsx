@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Video, Users } from "lucide-react";
+import { Video, Users, CalendarPlus } from "lucide-react";
 import { Avatar } from "../ui/Avatar";
 import { Badge } from "../ui/Badge";
 import { LocalTime } from "../ui/LocalTime";
@@ -48,6 +48,11 @@ export function SessionCard({ s, viewerId }: { s: SessionRow; viewerId: string }
         {s.meetingUrl && (s.status === "scheduled" || s.status === "requested") && (
           <a href={s.meetingUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-semibold text-trustworthyBlue hover:underline">
             <Video className="w-4 h-4" /> Join meeting
+          </a>
+        )}
+        {(s.status === "scheduled" || s.status === "requested") && !started && (
+          <a href={`/api/sessions/${s.id}/ics`} className="inline-flex items-center gap-1.5 text-sm font-semibold text-trustworthyBlue hover:underline ml-0 sm:ml-4">
+            <CalendarPlus className="w-4 h-4" aria-hidden /> Add to calendar
           </a>
         )}
         {s.feedback && <p className="text-sm text-slate-600 italic">Feedback: “{s.feedback}”</p>}

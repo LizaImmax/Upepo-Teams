@@ -4,6 +4,8 @@ import { requirePageUser } from "@/lib/session";
 import { PageShell } from "@/components/PageShell";
 import { ProjectForm } from "@/components/forms/ProjectForm";
 
+export const metadata = { title: "Edit project · Upepo Teams" };
+
 export const dynamic = "force-dynamic";
 
 export default async function EditProjectPage({ params }: { params: { id: string } }) {

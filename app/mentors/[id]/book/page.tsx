@@ -5,6 +5,8 @@ import { requirePageUser } from "@/lib/session";
 import { PageShell, Card } from "@/components/PageShell";
 import { BookingForm } from "@/components/mentorship/BookingForm";
 
+export const metadata = { title: "Book a session · Upepo Teams" };
+
 export const dynamic = "force-dynamic";
 
 export default async function BookSessionPage({ params }: { params: { id: string } }) {

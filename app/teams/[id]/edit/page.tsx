@@ -5,6 +5,8 @@ import { PageShell } from "@/components/PageShell";
 import { TeamForm } from "@/components/forms/TeamForm";
 import { canManageTeam } from "@/lib/teams";
 
+export const metadata = { title: "Edit team · Upepo Teams" };
+
 export const dynamic = "force-dynamic";
 
 export default async function EditTeamPage({ params }: { params: { id: string } }) {
@@ -28,6 +30,7 @@ export default async function EditTeamPage({ params }: { params: { id: string } 
           preferredTimezone: team.preferredTimezone ?? "",
           projectId: team.projectId ?? "",
           status: team.status,
+          aiSummaries: team.aiSummaries,
         }}
       />
     </PageShell>

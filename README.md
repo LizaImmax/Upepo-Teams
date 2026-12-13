@@ -16,6 +16,23 @@ Break the "Certification Cliff" - where people have certificates but no real-wor
 
 ## 🚀 Key Features
 
+### ⭐ What makes Upepo Teams different
+
+- **Verified work records.** Link a portfolio project to your team and it shows your role, your weekly
+  check-ins, a sign-off from the mentor who worked with your team, and feedback from the organisation
+  behind the brief. Shareable public page at `/u/<handle>`, plus a printable certificate once the team finishes.
+- **WhatsApp check-ins and reminders.** Members can reply to a reminder with their weekly check-in
+  (English or Swahili labels). Session reminders go out 24 hours and 1 hour before.
+- **Real briefs and demo day.** Organisations post briefs at `/briefs`; teams present at `/demo-day`.
+- **Team health early warning.** A traffic light from check-ins, missed weeks and participation.
+  Mentors and leads are alerted when a team turns red.
+- **Balanced team suggestions.** Members see teams that are missing their skills; leads see which gap
+  each applicant fills.
+- **Low-data mode.** Hides photos and animations; on automatically when the browser asks to save data.
+- **AI check-in summaries for mentors.** A team's mentors can get a short Claude-written summary of the
+  last two weeks of check-ins. Off until the team lead turns it on for their team, and until
+  `ANTHROPIC_API_KEY` is set.
+
 ### ✅ Fully Implemented
 
 #### 👥 Team Formation & Matching
@@ -253,21 +270,113 @@ GOOGLE_CLIENT_ID=""
 GOOGLE_CLIENT_SECRET=""
 ```
 
+Optional, for reminders and WhatsApp (see `.env.example` for details):
+
+```env
+CRON_SECRET=""              # protects /api/cron/reminders
+WHATSAPP_TOKEN=""           # WhatsApp Cloud API; nothing is sent until set
+WHATSAPP_PHONE_NUMBER_ID=""
+WHATSAPP_VERIFY_TOKEN=""    # for the webhook at /api/whatsapp/webhook
+WHATSAPP_APP_SECRET=""      # checks that webhook calls really come from Meta
+WHATSAPP_TEMPLATE=""        # approved template with one {{1}} variable
+ANTHROPIC_API_KEY=""        # AI check-in summaries (teams must also opt in)
+```
+
+Optional, for email, bot checks and rate limits:
+
+```env
+RESEND_API_KEY=""                  # Resend; email features switch on when this and EMAIL_FROM are set
+EMAIL_FROM="Upepo Teams <teams@yourdomain>"
+EMAIL_REPLY_TO=""
+TURNSTILE_SECRET_KEY=""            # Cloudflare Turnstile on sign-up; off until both keys are set
+NEXT_PUBLIC_TURNSTILE_SITE_KEY=""  # built into the page: set it before building
+CLIENT_IP_HEADER="x-real-ip,x-forwarded-for"  # Cloudflare: "cf-connecting-ip"
+```
+
 > ⚠️ `NEXTAUTH_SECRET` is **required in production**. Without it every `/api/auth/*` route returns 500,
 > sign-in breaks, and every signed-in page redirects to an error page.
 
 ## 🚀 Deployment
 
-Production is moving to **Cloudflare Workers**. See [PRODUCTION_CHECKLIST.md](./PRODUCTION_CHECKLIST.md) for hosting, domain, security and launch tasks.
-
-### Vercel (current)
+### Vercel (Recommended)
 
 1. Push your code to GitHub
 2. Import project in Vercel
 3. Add environment variables (at minimum `DATABASE_URL`, `NEXTAUTH_URL`, `NEXTAUTH_SECRET`)
-4. Apply the schema to the production database: `DATABASE_URL=... npm run db:push`
-   (the build only runs `prisma generate`; it does not change the database)
+4. Apply the schema to the production database (see **Database updates** below).
+   The build only runs `prisma generate`; it does not change the database.
 5. Deploy!
+
+### Database updates
+
+**Existing production database (the live Supabase one).** Run these in the Supabase SQL editor,
+in order, *before* deploying the code that needs them:
+
+1. `supabase-migration-2-booking.sql`
+2. `supabase-migration-3-standout.sql`
+3. `supabase-migration-4-launch.sql`
+4. `supabase-migration-5-lock-down.sql` (turns on row level security so Supabase's public API
+   can't read the tables; the app connects as the database owner and is not affected. Safe to re-run.)
+
+Then mark the versioned baseline as applied, once, so future changes can use Prisma Migrate:
+
+```bash
+DATABASE_URL=... npx prisma migrate resolve --applied 0_init
+```
+
+**New database.** `DATABASE_URL=... npm run db:deploy` creates everything from `prisma/migrations`,
+then run `supabase-migration-5-lock-down.sql` if it's on Supabase.
+
+**Future schema changes.** Edit `prisma/schema.prisma`, run `npm run db:migrate` locally to create a
+migration, commit it, and run `npm run db:deploy` against production. CI fails if the schema and
+the migrations drift apart.
+
+### Cloudflare Workers
+
+The app also runs on Cloudflare Workers through [OpenNext](https://opennext.js.org/cloudflare).
+Use the **Workers Paid** plan: the free plan allows 10 ms of CPU per request, too little for
+server-rendered pages with Prisma. (The compressed bundle is about 2.4 MB.)
+
+1. Create a Hyperdrive config pointing at your Postgres (Supabase: use the direct or session-pooler
+   connection string, port 5432):
+   ```bash
+   npx wrangler hyperdrive create upepo-db --connection-string="postgresql://..."
+   ```
+   Put the id it prints in `wrangler.jsonc` in place of `REPLACE_WITH_HYPERDRIVE_ID`.
+2. Set `NEXTAUTH_URL` in `wrangler.jsonc` to your domain, and add the domain as a Custom Domain
+   for the Worker in the Cloudflare dashboard (or a `routes` entry in `wrangler.jsonc`).
+3. Add secrets (each one with `npx wrangler secret put NAME`; the list is in `.dev.vars.example`).
+   At least `NEXTAUTH_SECRET` and `CRON_SECRET`.
+4. Build and deploy. `NEXT_PUBLIC_TURNSTILE_SITE_KEY` must be in the build environment.
+   ```bash
+   npm run cf:build
+   npm run cf:deploy
+   ```
+5. Update the OAuth callback URLs (GitHub, Google) to the new domain.
+
+The hourly Cron Trigger in `wrangler.jsonc` calls the reminders job; `worker.ts` holds the handler.
+The app's rate limiter keeps counts in memory, and on Workers each instance has its own memory, so
+also add a Cloudflare **Rate limiting rule** (Security, WAF) on `/api/auth/*` and `/api/signup`.
+
+To try the Workers build locally, copy `.dev.vars.example` to `.dev.vars`, then (Hyperdrive needs a
+password in the local connection string):
+
+```bash
+CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE="postgresql://user:password@127.0.0.1:5432/upepo" npm run cf:preview
+```
+
+Trigger the cron locally with `curl "http://127.0.0.1:8787/cdn-cgi/local/scheduled?cron=0+*+*+*+*"`.
+
+### Reminders and WhatsApp
+
+- **Reminders job:** call `GET /api/cron/reminders` every hour with the header
+  `Authorization: Bearer $CRON_SECRET`. It sends session reminders, weekly check-in reminders and
+  team health alerts. Every message has a dedupe key, so running it more often never double-sends.
+  On Cloudflare Workers the Cron Trigger in `wrangler.jsonc` already does this.
+- **WhatsApp:** create a WhatsApp Business app in Meta for Developers, set the webhook callback to
+  `https://<your-domain>/api/whatsapp/webhook` with your `WHATSAPP_VERIFY_TOKEN`, subscribe to
+  `messages`, and get a message template approved (one body variable). Members add their number and
+  turn WhatsApp on under Profile settings. Replying STOP turns it off.
 
 ### Making someone a mentor or admin
 
@@ -297,10 +406,14 @@ npm start
 - `npm run build` - Build for production
 - `npm start` - Start production server
 - `npm run lint` - Run ESLint
+- `npm test` - Unit tests for team health, matching and WhatsApp parsing
 - `npm run db:push` - Push schema to database
 - `npm run db:studio` - Open Prisma Studio
 - `npm run db:migrate` - Create migration
 - `npm run db:seed` - Load demo data (local and preview only)
+- `npm run db:deploy` - Apply committed migrations to a database
+- `npm run e2e` - End-to-end suites (see [e2e/README.md](e2e/README.md))
+- `npm run cf:build` / `npm run cf:preview` / `npm run cf:deploy` - Cloudflare Workers build, local run and deploy
 
 ## 🎨 Brand
 

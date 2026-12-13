@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { Users, Plus, Globe2 } from "lucide-react";
+import { Users, Plus, Globe2, Sparkles } from "lucide-react";
+import { getSessionUser } from "@/lib/session";
+import { matchTeam } from "@/lib/matching";
 import { prisma } from "@/lib/prisma";
 import { PageShell } from "@/components/PageShell";
 import { SearchBar } from "@/components/SearchBar";
@@ -7,6 +9,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Badge } from "@/components/ui/Badge";
 import { teamStatusLabel, projectTypeLabel, difficultyLabel } from "@/lib/format";
 import type { Prisma } from "@prisma/client";
+
+export const metadata = { title: "Browse teams · Upepo Teams", description: "Find a team that needs your skills and build a real project with a mentor." };
 
 export const dynamic = "force-dynamic";
 
@@ -35,12 +39,14 @@ export default async function TeamsPage({ searchParams }: { searchParams: { q?: 
     take: 60,
   });
 
+  const recommended = q || status ? [] : await recommendTeams();
+
   return (
     <PageShell
       title="Find or start your team"
       subtitle="Join a team that matches your interests, or start your own and invite others to build something meaningful together."
       actions={
-        <Link href="/teams/create" className="inline-flex items-center gap-2 px-5 py-2.5 bg-energeticOrange text-white rounded-lg font-semibold hover:bg-orange-600 transition">
+        <Link href="/teams/create" className="inline-flex items-center gap-2 px-5 py-2.5 bg-energeticOrange text-white rounded-lg font-semibold hover:bg-orange-800 transition">
           <Plus className="w-4 h-4" /> Create team
         </Link>
       }
@@ -56,6 +62,28 @@ export default async function TeamsPage({ searchParams }: { searchParams: { q?: 
           },
         ]}
       />
+
+      {recommended.length > 0 && (
+        <section className="mb-10" aria-labelledby="for-you">
+          <h2 id="for-you" className="flex items-center gap-2 text-lg font-semibold text-slate-900 mb-4">
+            <Sparkles className="w-5 h-5 text-energeticOrange" /> Suggested for you
+          </h2>
+          <div className="grid md:grid-cols-3 gap-4">
+            {recommended.map(({ team, match }) => (
+              <Link key={team.id} href={`/teams/${team.id}`} className="block rounded-xl border-2 border-energeticOrange/30 bg-orange-50/40 p-5 hover:border-energeticOrange transition">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="font-bold text-slate-900">{team.name}</p>
+                  <span className="text-xs font-semibold text-energeticOrange whitespace-nowrap">{match.score}% fit</span>
+                </div>
+                <ul className="mt-2 space-y-1 text-sm text-slate-700">
+                  {match.reasons.slice(0, 2).map((r) => <li key={r}>• {r}</li>)}
+                </ul>
+              </Link>
+            ))}
+          </div>
+          <p className="text-xs text-slate-500 mt-3">Based on the skills, interests, timezone and hours in <Link href="/settings/profile" className="underline">your profile</Link>.</p>
+        </section>
+      )}
 
       {teams.length === 0 ? (
         <EmptyState
@@ -101,7 +129,7 @@ export default async function TeamsPage({ searchParams }: { searchParams: { q?: 
                     <Users className="w-4 h-4" /> {t._count.members}/{t.maxMembers} members
                   </span>
                   {t.status === "FORMING" && spots > 0 ? (
-                    <span className="font-semibold text-freshGreen brightness-75">{spots} spot{spots === 1 ? "" : "s"} open</span>
+                    <span className="font-semibold text-green-700">{spots} spot{spots === 1 ? "" : "s"} open</span>
                   ) : t.preferredTimezone ? (
                     <span className="flex items-center gap-1 truncate max-w-[50%]"><Globe2 className="w-4 h-4" />{t.preferredTimezone.split(" ")[0]}</span>
                   ) : null}
@@ -113,4 +141,35 @@ export default async function TeamsPage({ searchParams }: { searchParams: { q?: 
       )}
     </PageShell>
   );
+}
+
+/** Top 3 open teams for the signed-in member, favouring teams missing their skills. */
+async function recommendTeams() {
+  const viewer = await getSessionUser();
+  if (!viewer || viewer.role === "MENTOR") return [];
+  const me = await prisma.user.findUnique({
+    where: { id: viewer.id },
+    select: { skills: true, interests: true, timezone: true, hoursPerWeek: true },
+  });
+  if (!me || (me.skills.length === 0 && me.interests.length === 0)) return [];
+
+  const candidates = await prisma.team.findMany({
+    where: {
+      status: { in: ["FORMING", "ACTIVE"] },
+      members: { none: { userId: viewer.id } },
+      applications: { none: { userId: viewer.id, status: "pending" } },
+    },
+    select: {
+      id: true, name: true, requiredSkills: true, preferredTimezone: true, maxMembers: true,
+      members: { where: { status: "ACTIVE" }, select: { user: { select: { skills: true } } } },
+      project: { select: { skillsToLearn: true, techStack: true } },
+    },
+    take: 200,
+  });
+  return candidates
+    .filter((t) => t.members.length < t.maxMembers)
+    .map((team) => ({ team, match: matchTeam(me, team) }))
+    .filter((x) => x.match.score >= 40 && x.match.reasons.length > 0)
+    .sort((a, b) => b.match.score - a.match.score)
+    .slice(0, 3);
 }

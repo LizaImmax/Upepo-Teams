@@ -30,7 +30,11 @@ export function SignInForm({ providers = { github: false, google: false } }: { p
       });
 
       if (result?.error) {
-        setError("Invalid email or password");
+        setError(
+          result.error === "RateLimited"
+            ? "Too many sign-in attempts. Please wait 15 minutes and try again."
+            : "Invalid email or password"
+        );
       } else if (result?.ok) {
         router.push(callbackUrl);
         router.refresh();

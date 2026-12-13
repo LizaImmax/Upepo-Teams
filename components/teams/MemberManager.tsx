@@ -8,7 +8,7 @@ import { ErrorBox, SubmitButton, TextInput, useApi } from "../forms/fields";
 import { Card } from "../PageShell";
 
 type Member = { userId: string; role: string; user: { name: string | null; email: string; image: string | null } };
-type Application = { id: string; proposedRole: string; message: string; user: { name: string | null; email: string; image: string | null } };
+type Application = { id: string; proposedRole: string; message: string; fills?: string[]; user: { name: string | null; email: string; image: string | null } };
 
 export function MemberManager({
   teamId,
@@ -42,6 +42,9 @@ export function MemberManager({
                   <Avatar name={a.user.name ?? a.user.email} image={a.user.image} />
                   <div className="flex-1 min-w-0">
                     <p className="font-medium text-slate-900">{a.user.name ?? a.user.email} <span className="font-normal text-slate-500">· wants to be {a.proposedRole}</span></p>
+                    {a.fills && a.fills.length > 0 && (
+                      <p className="text-sm text-green-800 font-medium mt-0.5">Fills a gap: {a.fills.join(", ")}</p>
+                    )}
                     <p className="text-sm text-slate-600 mt-1 whitespace-pre-line">{a.message}</p>
                   </div>
                   <div className="flex gap-2 shrink-0">

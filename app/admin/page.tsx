@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
-import { Users, FolderKanban, UsersRound, CalendarDays } from "lucide-react";
+import Link from "next/link";
+import { Users, FolderKanban, UsersRound, CalendarDays, Flag } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requirePageUser } from "@/lib/session";
 import { PageShell, Card } from "@/components/PageShell";
@@ -7,6 +8,8 @@ import { SearchBar } from "@/components/SearchBar";
 import { RoleSelect } from "@/components/RoleSelect";
 import { LocalTime } from "@/components/ui/LocalTime";
 import type { Prisma, UserRole } from "@prisma/client";
+
+export const metadata = { title: "Admin · Upepo Teams" };
 
 export const dynamic = "force-dynamic";
 
@@ -17,11 +20,12 @@ export default async function AdminPage({ searchParams }: { searchParams: { q?: 
   const q = searchParams.q?.trim();
   const role = ["MEMBER", "MENTOR", "COMPANY", "ADMIN"].includes(searchParams.role ?? "") ? (searchParams.role as UserRole) : undefined;
   const where: Prisma.UserWhereInput = {
+    deletedAt: null,
     ...(role && { role }),
     ...(q && { OR: [{ name: { contains: q, mode: "insensitive" } }, { email: { contains: q, mode: "insensitive" } }] }),
   };
 
-  const [userCount, teamCount, projectCount, sessionCount, users] = await Promise.all([
+  const [userCount, teamCount, projectCount, sessionCount, users, openReports] = await Promise.all([
     prisma.user.count(),
     prisma.team.count({ where: { status: { in: ["FORMING", "ACTIVE"] } } }),
     prisma.project.count({ where: { isActive: true } }),
@@ -32,6 +36,7 @@ export default async function AdminPage({ searchParams }: { searchParams: { q?: 
       orderBy: { createdAt: "desc" },
       take: 100,
     }),
+    prisma.report.count({ where: { status: "open" } }),
   ]);
 
   const stats = [
@@ -42,7 +47,15 @@ export default async function AdminPage({ searchParams }: { searchParams: { q?: 
   ];
 
   return (
-    <PageShell title="Admin" subtitle="Platform overview and user roles. Make someone a Mentor to list them in the mentor directory.">
+    <PageShell
+      title="Admin"
+      subtitle="Platform overview and user roles. Make someone a Mentor to list them in the mentor directory."
+      actions={
+        <Link href="/admin/reports" className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-white border border-slate-300 font-semibold text-slate-800 hover:bg-slate-50">
+          <Flag className="w-4 h-4" aria-hidden /> Reports{openReports > 0 && <span className="ml-1 px-2 py-0.5 rounded-full bg-red-600 text-white text-xs">{openReports}</span>}
+        </Link>
+      }
+    >
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         {stats.map((s) => (
           <Card key={s.label} className="p-5">

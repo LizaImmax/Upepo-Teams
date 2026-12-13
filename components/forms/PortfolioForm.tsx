@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Link from "next/link";
-import { ErrorBox, FormSection, SubmitButton, TextArea, TextInput, useApi } from "./fields";
+import { ErrorBox, FormSection, Select, SubmitButton, TextArea, TextInput, useApi } from "./fields";
 import { Card } from "../PageShell";
 
 export type PortfolioFormValues = {
@@ -19,9 +19,12 @@ export type PortfolioFormValues = {
   techStack: string[];
   skills: string[];
   isPublic: boolean;
+  teamId: string | null;
 };
 
-export function PortfolioForm({ itemId, initial }: { itemId?: string; initial?: Partial<PortfolioFormValues> }) {
+export type TeamOption = { id: string; name: string };
+
+export function PortfolioForm({ itemId, initial, teams = [] }: { itemId?: string; initial?: Partial<PortfolioFormValues>; teams?: TeamOption[] }) {
   const router = useRouter();
   const { call, loading, error } = useApi();
   const [v, setV] = useState({
@@ -37,8 +40,9 @@ export function PortfolioForm({ itemId, initial }: { itemId?: string; initial?: 
     techStack: (initial?.techStack ?? []).join(", "),
     skills: (initial?.skills ?? []).join(", "),
     isPublic: initial?.isPublic ?? true,
+    teamId: initial?.teamId ?? "",
   });
-  const set = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+  const set = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
     setV((p) => ({ ...p, [e.target.name]: e.target.type === "checkbox" ? (e.target as HTMLInputElement).checked : e.target.value }));
 
   async function onSubmit(e: React.FormEvent) {
@@ -68,6 +72,18 @@ export function PortfolioForm({ itemId, initial }: { itemId?: string; initial?: 
           <TextArea label="Summary" name="description" value={v.description} onChange={set} required minLength={10} rows={3} placeholder="One or two sentences an employer can skim." />
           <TextInput label="Your role" name="myRole" value={v.myRole} onChange={set} placeholder="e.g. Backend developer" />
         </FormSection>
+        {teams.length > 0 && (
+          <FormSection title="Verified team work">
+            <Select
+              label="Built with an Upepo team?"
+              name="teamId"
+              value={v.teamId}
+              onChange={set}
+              options={[{ value: "", label: "No, this is a personal project" }, ...teams.map((t) => ({ value: t.id, label: t.name }))]}
+              hint="Linking a team shows your weekly check-ins and any mentor sign-off on this project, marked as verified."
+            />
+          </FormSection>
+        )}
         <FormSection title="Case study (Problem → Solution → Impact)">
           <TextArea label="Problem" name="problem" value={v.problem} onChange={set} rows={3} />
           <TextArea label="Solution" name="solution" value={v.solution} onChange={set} rows={3} />

@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { handler, parseBody, requireUser, badRequest, forbidden, notFound, ApiError } from "@/lib/api";
 import { sessionCreateSchema } from "@/lib/validation";
 import { findOverlappingSession, sessionInclude } from "@/lib/sessions";
+import { notify } from "@/lib/notify";
+import { fitsAvailability, parseAvailability } from "@/lib/availability";
 
 export const dynamic = "force-dynamic";
 
@@ -42,8 +44,11 @@ export const POST = handler(async (req: Request) => {
   if (ms < MIN_LEAD_MS) throw badRequest("Sessions must be booked at least 1 hour in advance");
   if (ms > MAX_AHEAD_MS) throw badRequest("Sessions can be booked up to 90 days ahead");
 
-  const mentor = await prisma.user.findUnique({ where: { id: data.mentorId }, select: { role: true } });
-  if (!mentor || mentor.role !== "MENTOR") throw notFound("Mentor");
+  const mentor = await prisma.user.findUnique({ where: { id: data.mentorId }, select: { role: true, availability: true, deletedAt: true } });
+  if (!mentor || mentor.role !== "MENTOR" || mentor.deletedAt) throw notFound("Mentor");
+  if (!fitsAvailability(parseAvailability(mentor.availability), data.scheduledAt, data.duration)) {
+    throw badRequest("That time is outside your mentor's available hours. Please pick another slot.");
+  }
 
   const mentorship = await prisma.mentorship.findFirst({
     where: { mentorId: data.mentorId, menteeId: user.id, status: "matched" },
@@ -79,6 +84,12 @@ export const POST = handler(async (req: Request) => {
       status: "requested",
     },
     include: sessionInclude,
+  });
+  await notify(data.mentorId, {
+    kind: "session",
+    title: `${user.name ?? "Your mentee"} requested a session: ${data.topic}`,
+    url: "/mentorship/my-mentors",
+    whatsapp: true,
   });
   return NextResponse.json({ session }, { status: 201 });
 });

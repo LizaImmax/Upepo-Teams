@@ -63,54 +63,78 @@ model User {
   emailVerified DateTime?
   name          String?
   image         String?
-  password      String?   // For email/password auth (optional for OAuth users)
+  password      String? // For email/password auth (optional for OAuth users)
   role          UserRole  @default(MEMBER)
   tier          UserTier  @default(FREE)
   bio           String?
-  headline      String?   // e.g. "Senior Cloud Engineer" (shown on mentor cards)
+  headline      String? // e.g. "Senior Cloud Engineer" (shown on mentor cards)
   location      String?
   linkedIn      String?
   github        String?
   twitter       String?
-  
+
   // Skills and interests
-  skills        String[]
-  interests     String[]
+  skills         String[]
+  interests      String[]
   certifications String[]
-  
+
   // Availability
-  hoursPerWeek  Int?
-  timezone      String?
-  
+  hoursPerWeek Int?
+  timezone     String?
+
   // Career info
   careerStage   String? // "bootcamp_grad", "career_changer", etc.
   lookingForJob Boolean @default(false)
-  
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  
+
+  // Public profile at /u/<handle>
+  handle String? @unique
+
+  // WhatsApp check-ins and reminders (E.164, e.g. +254712345678)
+  phone         String? @unique
+  whatsappOptIn Boolean @default(false)
+
+  // Email notifications (account emails such as password resets are always sent)
+  emailNotifications Boolean @default(true)
+
+  // Mentors: weekly availability { tzOffset, windows: [{ day, start, end }] } and capacity
+  availability Json?
+  maxMentees   Int?
+
+  // Moderation and account deletion
+  hiddenAt  DateTime? // public profile hidden by an admin
+  deletedAt DateTime? // account deleted; personal data removed
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
   // Relations
-  teamMemberships   TeamMember[]
-  createdTeams      Team[]        @relation("TeamCreator")
-  mentoringSessions MentorSession[] @relation("MentorSessions")
-  mentoredSessions  MentorSession[] @relation("MenteeSessions")
-  portfolioProjects PortfolioProject[]
-  reflections       Reflection[]
-  sentFeedback      Feedback[]    @relation("FeedbackFrom")
-  receivedFeedback  Feedback[]    @relation("FeedbackTo")
-  projects          Project[]     @relation("ProjectCreator")
-  applications      TeamApplication[]
-  mentorships       Mentorship[]  @relation("MentorshipMentor")
-  mentees           Mentorship[]  @relation("MentorshipMentee")
-  inviteeInvites    TeamInvite[]  @relation("InviteeRelation")
-  inviterInvites    TeamInvite[]  @relation("InviterRelation")
-  projectMembers    ProjectMember[]
-  subscriptions     Subscription[]
-  portfolios        Portfolio[]
-  accounts          Account[]
-  sessions          Session[]
-  teamCheckIns      TeamCheckIn[] @relation("CheckInAuthor")
-  
+  teamMemberships      TeamMember[]
+  createdTeams         Team[]             @relation("TeamCreator")
+  mentoringSessions    MentorSession[]    @relation("MentorSessions")
+  mentoredSessions     MentorSession[]    @relation("MenteeSessions")
+  portfolioProjects    PortfolioProject[]
+  reflections          Reflection[]
+  sentFeedback         Feedback[]         @relation("FeedbackFrom")
+  receivedFeedback     Feedback[]         @relation("FeedbackTo")
+  projects             Project[]          @relation("ProjectCreator")
+  applications         TeamApplication[]
+  mentorships          Mentorship[]       @relation("MentorshipMentor")
+  mentees              Mentorship[]       @relation("MentorshipMentee")
+  inviteeInvites       TeamInvite[]       @relation("InviteeRelation")
+  inviterInvites       TeamInvite[]       @relation("InviterRelation")
+  projectMembers       ProjectMember[]
+  subscriptions        Subscription[]
+  portfolios           Portfolio[]
+  accounts             Account[]
+  sessions             Session[]
+  teamCheckIns         TeamCheckIn[]      @relation("CheckInAuthor")
+  endorsementsGiven    Endorsement[]      @relation("EndorsementAuthor")
+  endorsementsReceived Endorsement[]      @relation("EndorsementSubject")
+  notifications        Notification[]
+  reportsMade          Report[]           @relation("ReportReporter")
+  reportsResolved      Report[]           @relation("ReportResolver")
+  teamPosts            TeamPost[]
+
   @@index([email])
 }
 
@@ -154,148 +178,158 @@ model VerificationToken {
 }
 
 model Team {
-  id          String      @id @default(cuid())
+  id          String  @id @default(cuid())
   name        String
   description String
   charter     String?
-  
-  status      TeamStatus  @default(FORMING)
-  maxMembers  Int         @default(6)
-  
+
+  status     TeamStatus @default(FORMING)
+  maxMembers Int        @default(6)
+
   // Requirements
-  requiredSkills String[]
+  requiredSkills    String[]
   preferredTimezone String?
-  
-  projectId   String?
-  project     Project?    @relation(fields: [projectId], references: [id])
-  
-  creatorId   String
-  creator     User        @relation("TeamCreator", fields: [creatorId], references: [id])
-  
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
-  
+
+  // Team leads opt in before check-ins are sent to Claude for summaries.
+  aiSummaries Boolean @default(false)
+
+  projectId String?
+  project   Project? @relation(fields: [projectId], references: [id])
+
+  creatorId String
+  creator   User   @relation("TeamCreator", fields: [creatorId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
   // Relations
-  members         TeamMember[]
-  mentorSessions  MentorSession[]
-  checkIns        TeamCheckIn[]
-  portfolios      Portfolio[]
-  invites         TeamInvite[]
-  applications    TeamApplication[]
-  
+  members           TeamMember[]
+  mentorSessions    MentorSession[]
+  checkIns          TeamCheckIn[]
+  portfolios        Portfolio[]
+  invites           TeamInvite[]
+  applications      TeamApplication[]
+  endorsements      Endorsement[]
+  demoDayEntries    DemoDayEntry[]
+  portfolioProjects PortfolioProject[]
+  summaries         TeamSummary[]
+  feedback          Feedback[]
+  posts             TeamPost[]
+
   @@index([status])
   @@index([projectId])
 }
 
 model TeamMember {
-  id        String    @id @default(cuid())
-  
-  teamId    String
-  team      Team      @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  
-  userId    String
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  role      String    // "Team Lead", "Tech Lead", "Designer", etc.
-  status    MembershipStatus @default(PENDING)
-  
-  joinedAt  DateTime  @default(now())
-  leftAt    DateTime?
-  
+  id String @id @default(cuid())
+
+  teamId String
+  team   Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  role   String // "Team Lead", "Tech Lead", "Designer", etc.
+  status MembershipStatus @default(PENDING)
+
+  joinedAt DateTime  @default(now())
+  leftAt   DateTime?
+
   @@unique([teamId, userId])
   @@index([teamId])
   @@index([userId])
 }
 
 model TeamApplication {
-  id          String   @id @default(cuid())
-  
-  teamId      String
-  team        Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  userId      String
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  message     String
+  id String @id @default(cuid())
+
+  teamId String
+  team   Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  message      String
   proposedRole String
-  
-  status      String   @default("pending") // pending, accepted, rejected
-  
-  createdAt   DateTime @default(now())
-  
+
+  status String @default("pending") // pending, accepted, rejected
+
+  createdAt DateTime @default(now())
+
   @@index([teamId])
   @@index([userId])
 }
 
 model Project {
-  id          String    @id @default(cuid())
+  id          String @id @default(cuid())
   title       String
   description String
-  
-  type        ProjectType
-  difficulty  ProjectDifficulty
-  stage       ProjectStage @default(LEARNING_INTEGRATION)
-  
+
+  type       ProjectType
+  difficulty ProjectDifficulty
+  stage      ProjectStage      @default(LEARNING_INTEGRATION)
+
   // Project details
-  techStack       String[]
-  skillsToLearn   String[]
-  estimatedWeeks  Int      @default(10)
-  maxTeams        Int      @default(1)
-  
+  techStack      String[]
+  skillsToLearn  String[]
+  estimatedWeeks Int      @default(10)
+  maxTeams       Int      @default(1)
+
   // For company-sponsored projects
-  companyName     String?
-  companyLogo     String?
+  companyName       String?
+  companyLogo       String?
   sponsorshipAmount Decimal?
-  
+
   // Success metrics
-  successMetrics  String?
-  
-  isActive        Boolean  @default(true)
-  
-  creatorId       String
-  creator         User     @relation("ProjectCreator", fields: [creatorId], references: [id])
-  
-  portfolioId     String?
-  portfolio       Portfolio? @relation(fields: [portfolioId], references: [id], onDelete: SetNull)
-  
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-  
+  successMetrics String?
+
+  isActive Boolean   @default(true)
+  hiddenAt DateTime? // hidden by an admin after a report
+
+  creatorId String
+  creator   User   @relation("ProjectCreator", fields: [creatorId], references: [id])
+
+  portfolioId String?
+  portfolio   Portfolio? @relation(fields: [portfolioId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
   // Relations
-  teams           Team[]
-  projectMembers  ProjectMember[]
-  
+  teams          Team[]
+  projectMembers ProjectMember[]
+
   @@index([type])
   @@index([difficulty])
   @@index([isActive])
 }
 
 model MentorSession {
-  id          String   @id @default(cuid())
-  
-  mentorId    String
-  mentor      User     @relation("MentorSessions", fields: [mentorId], references: [id], onDelete: Cascade)
-  
-  menteeId    String?
-  mentee      User?    @relation("MenteeSessions", fields: [menteeId], references: [id], onDelete: Cascade)
-  
-  teamId      String?
-  team        Team?    @relation(fields: [teamId], references: [id], onDelete: SetNull)
-  
+  id String @id @default(cuid())
+
+  mentorId String
+  mentor   User   @relation("MentorSessions", fields: [mentorId], references: [id], onDelete: Cascade)
+
+  menteeId String?
+  mentee   User?   @relation("MenteeSessions", fields: [menteeId], references: [id], onDelete: Cascade)
+
+  teamId String?
+  team   Team?   @relation(fields: [teamId], references: [id], onDelete: SetNull)
+
   scheduledAt DateTime
   duration    Int      @default(60) // minutes
-  
-  type        String   // "1-on-1", "team", "code-review"
+
+  type   String // "1-on-1", "team", "code-review"
   // requested (mentee asked) -> scheduled (mentor confirmed) -> completed
   // or declined (by mentor) / cancelled (by either side)
-  status      String   @default("requested")
-  
-  topic       String?
-  meetingUrl  String?
-  notes       String?
-  feedback    String?
-  
-  createdAt   DateTime @default(now())
-  
+  status String @default("requested")
+
+  topic      String?
+  meetingUrl String?
+  notes      String?
+  feedback   String?
+
+  createdAt DateTime @default(now())
+
   @@index([mentorId])
   @@index([menteeId])
   @@index([teamId])
@@ -303,125 +337,135 @@ model MentorSession {
 }
 
 model PortfolioProject {
-  id          String   @id @default(cuid())
-  
-  userId      String
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
+  id String @id @default(cuid())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Linking a project to an Upepo team lets the record show the member's
+  // check-ins and the mentor/organisation endorsements for that team.
+  teamId String?
+  team   Team?   @relation(fields: [teamId], references: [id], onDelete: SetNull)
+
   title       String
   description String
-  
+
   // Case study
-  problem     String?
-  solution    String?
-  results     String?
-  myRole      String?
-  
+  problem  String?
+  solution String?
+  results  String?
+  myRole   String?
+
   // Media
-  images      String[]
-  demoUrl     String?
-  githubUrl   String?
-  
-  techStack   String[]
-  skills      String[]
-  
+  images    String[]
+  demoUrl   String?
+  githubUrl String?
+
+  techStack String[]
+  skills    String[]
+
   // Metrics
-  metrics     Json?
-  
-  teamSize    Int?
-  duration    String?
-  
-  isPublic    Boolean  @default(true)
-  featured    Boolean  @default(false)
-  
+  metrics Json?
+
+  teamSize Int?
+  duration String?
+
+  isPublic Boolean @default(true)
+  featured Boolean @default(false)
+
   completedAt DateTime?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
   @@index([userId])
   @@index([isPublic])
 }
 
 model Reflection {
-  id          String   @id @default(cuid())
-  
-  userId      String
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  week        Int
-  
+  id String @id @default(cuid())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  week Int
+
   // Weekly reflection
   accomplishments String?
   challenges      String?
   learnings       String?
   nextSteps       String?
-  
+
   // Skills assessment
   skillsGained    String[]
   confidenceLevel Int? // 1-10
-  
-  createdAt   DateTime @default(now())
-  
+
+  createdAt DateTime @default(now())
+
   @@index([userId])
 }
 
 model TeamCheckIn {
-  id          String   @id @default(cuid())
-  
-  teamId      String
-  team        Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  
-  week        Int
-  
-  accomplished String
-  nextGoals    String
-  blockers     String?
-  healthStatus String   @default("green") // green, yellow, red
+  id String @id @default(cuid())
+
+  teamId String
+  team   Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  week Int
+
+  accomplished  String
+  nextGoals     String
+  blockers      String?
+  healthStatus  String  @default("green") // green, yellow, red
   mentorSupport String?
   teamDynamics  String?
 
-  authorId     String?
-  author       User?    @relation("CheckInAuthor", fields: [authorId], references: [id], onDelete: SetNull)
-  
-  createdAt   DateTime @default(now())
-  
+  authorId String?
+  author   User?   @relation("CheckInAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+
   @@index([teamId])
 }
 
 model Feedback {
-  id          String   @id @default(cuid())
-  
-  fromUserId  String
-  fromUser    User     @relation("FeedbackFrom", fields: [fromUserId], references: [id])
-  
-  toUserId    String
-  toUser      User     @relation("FeedbackTo", fields: [toUserId], references: [id])
-  
-  type        String   // "peer", "mentor", "360"
-  
+  id String @id @default(cuid())
+
+  fromUserId String
+  fromUser   User   @relation("FeedbackFrom", fields: [fromUserId], references: [id], onDelete: Cascade)
+
+  toUserId String
+  toUser   User   @relation("FeedbackTo", fields: [toUserId], references: [id], onDelete: Cascade)
+
+  // The team the feedback is about (peer and mentor feedback)
+  teamId String?
+  team   Team?   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  type String // "peer", "mentor", "self"
+
   strengths   String
   growthAreas String?
   examples    String?
-  
-  isAnonymous Boolean  @default(false)
-  
-  createdAt   DateTime @default(now())
-  
+
+  isAnonymous Boolean @default(false)
+
+  createdAt DateTime @default(now())
+
+  @@unique([teamId, fromUserId, toUserId])
   @@index([fromUserId])
   @@index([toUserId])
 }
 
 // --- Upepo Teams Additions ---
 model TeamInvite {
-  id         String   @id @default(cuid())
-  teamId     String
-  team       Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  inviteeId  String
-  invitee    User     @relation("InviteeRelation", fields: [inviteeId], references: [id], onDelete: Cascade)
-  inviterId  String
-  inviter    User     @relation("InviterRelation", fields: [inviterId], references: [id], onDelete: Cascade)
-  status     String   @default("pending") // pending, accepted, declined
-  createdAt  DateTime @default(now())
+  id        String   @id @default(cuid())
+  teamId    String
+  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  inviteeId String
+  invitee   User     @relation("InviteeRelation", fields: [inviteeId], references: [id], onDelete: Cascade)
+  inviterId String
+  inviter   User     @relation("InviterRelation", fields: [inviterId], references: [id], onDelete: Cascade)
+  status    String   @default("pending") // pending, accepted, declined
+  createdAt DateTime @default(now())
 
   @@index([teamId])
   @@index([inviteeId])
@@ -457,23 +501,135 @@ model Mentorship {
 }
 
 model Portfolio {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   userId    String?
-  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
   teamId    String?
-  team      Team?    @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  team      Team?     @relation(fields: [teamId], references: [id], onDelete: Cascade)
   projects  Project[]
-  createdAt DateTime @default(now())
+  createdAt DateTime  @default(now())
 }
 
 model Subscription {
-  id           String   @id @default(cuid())
-  userId       String
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                         String   @id @default(cuid())
+  userId                     String
+  user                       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   paystack_subscription_code String
-  status       String
-  expiry       DateTime
-  plan         String
-  createdAt    DateTime @default(now())
+  status                     String
+  expiry                     DateTime
+  plan                       String
+  createdAt                  DateTime @default(now())
 }
+
 // --- End Upepo Teams Additions ---
+
+// --- Verified records, demo days and notifications ---
+
+// A mentor signs off a member's work on a team, or the organisation behind a
+// brief gives feedback on the team (subjectId null = the whole team).
+model Endorsement {
+  id        String    @id @default(cuid())
+  kind      String // "mentor" | "organisation"
+  teamId    String
+  team      Team      @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User      @relation("EndorsementAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  subjectId String?
+  subject   User?     @relation("EndorsementSubject", fields: [subjectId], references: [id], onDelete: Cascade)
+  role      String? // the role the mentor confirms, e.g. "Backend lead"
+  statement String
+  hiddenAt  DateTime? // hidden by an admin after a report
+  createdAt DateTime  @default(now())
+
+  @@unique([teamId, authorId, subjectId])
+  @@index([subjectId])
+  @@index([teamId])
+}
+
+model DemoDay {
+  id          String         @id @default(cuid())
+  title       String
+  description String?
+  startsAt    DateTime
+  streamUrl   String?
+  createdAt   DateTime       @default(now())
+  entries     DemoDayEntry[]
+
+  @@index([startsAt])
+}
+
+model DemoDayEntry {
+  id        String   @id @default(cuid())
+  demoDayId String
+  demoDay   DemoDay  @relation(fields: [demoDayId], references: [id], onDelete: Cascade)
+  teamId    String
+  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  summary   String
+  demoUrl   String?
+  videoUrl  String?
+  createdAt DateTime @default(now())
+
+  @@unique([demoDayId, teamId])
+}
+
+// In-app notifications. dedupeKey stops a reminder being sent twice.
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String
+  title     String
+  body      String?
+  url       String?
+  dedupeKey String?   @unique
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, readAt])
+}
+
+// AI summary of a team's recent check-ins, for its mentors.
+model TeamSummary {
+  id        String   @id @default(cuid())
+  teamId    String
+  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  text      String
+  checkIns  Int // how many check-ins it covered
+  createdAt DateTime @default(now())
+
+  @@index([teamId, createdAt])
+}
+
+// A member reports a person, team, brief, session or endorsement to admins.
+model Report {
+  id           String    @id @default(cuid())
+  reporterId   String
+  reporter     User      @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  targetType   String // "user" | "team" | "brief" | "session" | "endorsement" | "post"
+  targetId     String
+  reason       String // "harassment" | "spam" | "scam" | "inappropriate" | "impersonation" | "other"
+  details      String?
+  status       String    @default("open") // open | actioned | dismissed
+  resolvedById String?
+  resolvedBy   User?     @relation("ReportResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+  resolution   String?
+  resolvedAt   DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([status, createdAt])
+  @@index([targetType, targetId])
+}
+
+// Short updates posted on a team's activity feed.
+model TeamPost {
+  id        String    @id @default(cuid())
+  teamId    String
+  team      Team      @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  body      String
+  hiddenAt  DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([teamId, createdAt])
+}

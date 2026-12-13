@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { handler, parseBody, requireUser, forbidden } from "@/lib/api";
+import { createCheckIn } from "@/lib/checkins";
 
 type Ctx = { params: { id: string } };
 
@@ -28,29 +29,6 @@ export const POST = handler(async (req: Request, { params }: Ctx) => {
   if (member?.status !== "ACTIVE") throw forbidden("Only team members can submit check-ins");
 
   const d = await parseBody(req, checkInSchema);
-
-  const checkIn = await prisma.$transaction(async (tx) => {
-    const c = await tx.teamCheckIn.create({
-      data: {
-        teamId: params.id,
-        authorId: user.id,
-        week: d.week,
-        accomplished: d.accomplishments,
-        nextGoals: d.nextWeekGoals,
-        blockers: d.blockers,
-        healthStatus: d.healthStatus,
-        mentorSupport: d.mentorSupportNeeded,
-        teamDynamics: d.teamDynamics,
-      },
-    });
-    // The private reflection is stored per user, not on the shared team check-in.
-    if (d.personalReflection) {
-      await tx.reflection.create({
-        data: { userId: user.id, week: d.week, learnings: d.personalReflection, accomplishments: d.accomplishments },
-      });
-    }
-    return c;
-  });
-
+  const checkIn = await createCheckIn(params.id, user.id, d);
   return NextResponse.json({ checkIn }, { status: 201 });
 });

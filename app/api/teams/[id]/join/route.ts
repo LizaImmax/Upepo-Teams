@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { handler, parseBody, requireUser, notFound, ApiError } from "@/lib/api";
+import { notify } from "@/lib/notify";
 
 type Ctx = { params: { id: string } };
 
@@ -31,6 +32,16 @@ export const POST = handler(async (req: Request, { params }: Ctx) => {
 
   const application = await prisma.teamApplication.create({
     data: { teamId: team.id, userId: user.id, proposedRole, message },
+  });
+  const leads = await prisma.teamMember.findMany({
+    where: { teamId: team.id, status: "ACTIVE", role: { contains: "lead", mode: "insensitive" } },
+    select: { userId: true },
+  });
+  const full = await prisma.team.findUnique({ where: { id: team.id }, select: { name: true, creatorId: true } });
+  await notify([full!.creatorId, ...leads.map((l) => l.userId)], {
+    kind: "application",
+    title: `${user.name ?? "Someone"} wants to join ${full!.name} as ${proposedRole}`,
+    url: `/teams/${team.id}/members`,
   });
   return NextResponse.json({ application }, { status: 201 });
 });
