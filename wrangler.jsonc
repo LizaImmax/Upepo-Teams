@@ -1,0 +1,33 @@
+// Cloudflare Workers config for Upepo Teams (tasks 157, 158, 207).
+// Build and deploy:  npm run cf:build && npm run cf:deploy
+// Secrets (never put them here):  npx wrangler secret put NEXTAUTH_SECRET  (and the others in .dev.vars.example)
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "upepo-teams",
+  "main": "worker.ts",
+  "compatibility_date": "2025-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "observability": { "enabled": true },
+
+  // Connection pooling to Supabase. Create it with:
+  //   npx wrangler hyperdrive create upepo-teams-db --connection-string="<Supabase direct connection string>"
+  // then paste the id below. localConnectionString is used by `wrangler dev`.
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "REPLACE_WITH_HYPERDRIVE_ID",
+      "localConnectionString": "postgresql://postgres@localhost:5432/upepo"
+    }
+  ],
+
+  // Hourly reminders and team-health alerts (worker.ts calls /api/cron/reminders).
+  "triggers": { "crons": ["0 * * * *"] },
+
+  "vars": {
+    "NEXTAUTH_URL": "https://teams.example.com",
+    // Cloudflare sets this header and clients can't fake it.
+    "CLIENT_IP_HEADER": "cf-connecting-ip",
+    "CHECKIN_REMINDER_DAY": "5"
+  }
+}

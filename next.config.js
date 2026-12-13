@@ -29,6 +29,11 @@ const securityHeaders = [
 
 const nextConfig = {
   poweredByHeader: false,
+  // Keep Prisma out of the server bundle so Cloudflare's build can pick its
+  // WebAssembly engine (the "workerd" export). No effect on Vercel/Node.
+  experimental: {
+    serverComponentsExternalPackages: ['@prisma/client', '.prisma/client'],
+  },
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: 'avatars.githubusercontent.com' },
