@@ -15,7 +15,7 @@ export function JoinTeamForm({ teamId, signedIn, hasPendingApplication }: { team
 
   if (!signedIn) {
     return (
-      <Link href={`/auth/signin?callbackUrl=/teams/${teamId}`} className="block text-center w-full px-5 py-3 bg-energeticOrange text-white rounded-lg font-semibold hover:bg-orange-600">
+      <Link href={`/auth/signin?callbackUrl=/teams/${teamId}`} className="block text-center w-full px-5 py-3 bg-energeticOrange text-white rounded-lg font-semibold hover:bg-orange-800">
         Sign in to apply
       </Link>
     );
@@ -69,7 +69,7 @@ export function CheckInButton({ teamId, week }: { teamId: string; week: number }
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button onClick={() => setOpen(true)} className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-trustworthyBlue text-white rounded-lg font-semibold hover:bg-blue-600">
+      <button onClick={() => setOpen(true)} className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-trustworthyBlue text-white rounded-lg font-semibold hover:bg-blue-800">
         <ClipboardCheck className="w-5 h-5" /> Weekly check-in
       </button>
       {open && <WeeklyCheckIn teamId={teamId} weekNumber={week} onClose={() => setOpen(false)} />}

@@ -72,7 +72,7 @@ function FeedbackForm({ teamId, mate, asMentor, onSent }: { teamId: string; mate
           Don&apos;t show {first} my name
         </label>
       )}
-      <button type="submit" disabled={loading} className="px-4 py-2 rounded-lg bg-trustworthyBlue text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-50">
+      <button type="submit" disabled={loading} className="px-4 py-2 rounded-lg bg-trustworthyBlue text-white text-sm font-semibold hover:bg-blue-800 disabled:opacity-50">
         {loading ? "Sending…" : "Send feedback"}
       </button>
     </form>

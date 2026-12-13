@@ -20,7 +20,7 @@ node e2e/mock-services.js &
 ```
 
 ```bash
-ANTHROPIC_API_KEY=sk-ant-test-not-real ANTHROPIC_BASE_URL=http://localhost:4010 CRON_SECRET=cronsecret WHATSAPP_APP_SECRET=testsecret RATE_LIMIT_MULTIPLIER=100 npm run build && npm start
+ANTHROPIC_API_KEY=sk-ant-test-not-real ANTHROPIC_BASE_URL=http://localhost:4010 CRON_SECRET=cronsecret WHATSAPP_APP_SECRET=testsecret WHATSAPP_VERIFY_TOKEN=verifyme RATE_LIMIT_MULTIPLIER=100 RESEND_API_KEY=re_test EMAIL_FROM="Upepo Teams <teams@example.com>" EMAIL_API_URL=http://localhost:4010/emails npm run build && npm start
 ```
 
 ```bash

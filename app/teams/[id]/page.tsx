@@ -305,7 +305,7 @@ export default async function TeamDetailPage({ params }: { params: { id: string 
                       <p className="text-sm text-slate-700"><span className="font-medium">Done:</span> {c.accomplished}</p>
                       <p className="text-sm text-slate-700"><span className="font-medium">Next:</span> {c.nextGoals}</p>
                       {c.blockers && <p className="text-sm text-red-700"><span className="font-medium">Blockers:</span> {c.blockers}</p>}
-                      <p className="text-xs text-slate-400 mt-1"><LocalTime date={c.createdAt} withTime={false} /></p>
+                      <p className="text-xs text-slate-500 mt-1"><LocalTime date={c.createdAt} withTime={false} /></p>
                     </li>
                   ))}
                 </ul>

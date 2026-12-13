@@ -20,7 +20,7 @@ export function ForgotPasswordForm() {
     >
       <ErrorBox message={error} />
       <TextInput label="Email" name="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-      <button type="submit" disabled={loading} className="w-full px-5 py-3 bg-energeticOrange text-white rounded-lg font-semibold hover:bg-orange-600 disabled:opacity-50">
+      <button type="submit" disabled={loading} className="w-full px-5 py-3 bg-energeticOrange text-white rounded-lg font-semibold hover:bg-orange-800 disabled:opacity-50">
         {loading ? "Sending…" : "Send reset link"}
       </button>
     </form>
@@ -36,7 +36,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
     return (
       <div role="status" className="space-y-4">
         <p className="p-4 rounded-lg bg-green-50 text-green-800 text-sm">Your password has been changed.</p>
-        <a href="/auth/signin" className="inline-block w-full px-5 py-3 bg-energeticOrange text-white rounded-lg font-semibold hover:bg-orange-600">Sign in</a>
+        <a href="/auth/signin" className="inline-block w-full px-5 py-3 bg-energeticOrange text-white rounded-lg font-semibold hover:bg-orange-800">Sign in</a>
       </div>
     );
   }
@@ -52,7 +52,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
       <ErrorBox message={error} />
       <TextInput label="New password" name="password" type="password" required minLength={8} autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} hint="At least 8 characters" />
       <TextInput label="Confirm new password" name="password2" type="password" required minLength={8} autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} />
-      <button type="submit" disabled={loading} className="w-full px-5 py-3 bg-energeticOrange text-white rounded-lg font-semibold hover:bg-orange-600 disabled:opacity-50">
+      <button type="submit" disabled={loading} className="w-full px-5 py-3 bg-energeticOrange text-white rounded-lg font-semibold hover:bg-orange-800 disabled:opacity-50">
         {loading ? "Saving…" : "Set new password"}
       </button>
     </form>

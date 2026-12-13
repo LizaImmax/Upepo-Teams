@@ -47,7 +47,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: { q
       title="Real projects, real impact"
       subtitle="Every project is a chance to build your portfolio, land a job, or launch your own venture."
       actions={
-        <Link href="/projects/create" className="inline-flex items-center gap-2 px-5 py-2.5 bg-energeticOrange text-white rounded-lg font-semibold hover:bg-orange-600 transition">
+        <Link href="/projects/create" className="inline-flex items-center gap-2 px-5 py-2.5 bg-energeticOrange text-white rounded-lg font-semibold hover:bg-orange-800 transition">
           <Plus className="w-4 h-4" /> Propose project
         </Link>
       }
@@ -62,7 +62,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: { q
             href={`/projects?type=${key}`}
             className={`px-4 py-1.5 rounded-full text-sm font-medium border ${type === key ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"}`}
           >
-            {label} <span className="opacity-60">({countFor(key)})</span>
+            {label} <span className={type === key ? "text-slate-300" : "text-slate-600"}>({countFor(key)})</span>
           </Link>
         ))}
       </div>

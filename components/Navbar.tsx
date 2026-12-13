@@ -126,7 +126,7 @@ export function Navbar() {
                 <Link href="/auth/signin" className="px-3 py-2 text-sm font-medium text-darkGray hover:text-energeticOrange transition">
                   Sign in
                 </Link>
-                <Link href="/auth/signup" className="ml-2 bg-energeticOrange text-white text-sm font-semibold px-5 py-2 rounded-lg hover:bg-orange-600 transition">
+                <Link href="/auth/signup" className="ml-2 bg-energeticOrange text-white text-sm font-semibold px-5 py-2 rounded-lg hover:bg-orange-800 transition">
                   Get Started
                 </Link>
               </>

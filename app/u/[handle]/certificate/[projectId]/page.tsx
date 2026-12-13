@@ -57,7 +57,7 @@ export default async function CertificatePage({ params }: { params: { handle: st
             <p className="text-slate-500">Date completed</p>
           </div>
         </div>
-        <p className="mt-10 text-xs text-slate-400">Check this certificate at /u/{user.handle}/certificate/{project.id}</p>
+        <p className="mt-10 text-xs text-slate-500">Check this certificate at /u/{user.handle}/certificate/{project.id}</p>
       </article>
     </div>
   );

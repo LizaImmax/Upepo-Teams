@@ -18,7 +18,7 @@ export function EmptyState({
       <p className="text-lg font-semibold text-slate-800">{title}</p>
       {body && <p className="text-slate-500 mt-1 max-w-md mx-auto">{body}</p>}
       {action && (
-        <Link href={action.href} className="inline-block mt-6 px-5 py-2.5 bg-energeticOrange text-white rounded-lg font-semibold hover:bg-orange-600 transition">
+        <Link href={action.href} className="inline-block mt-6 px-5 py-2.5 bg-energeticOrange text-white rounded-lg font-semibold hover:bg-orange-800 transition">
           {action.label}
         </Link>
       )}

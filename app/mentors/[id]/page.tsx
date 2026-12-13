@@ -106,7 +106,7 @@ export default async function MentorProfilePage({ params }: { params: { id: stri
               <>
                 <Badge tone="green">Your mentor</Badge>
                 <p className="text-sm text-slate-600">Book a 1-on-1, a code review, or a career chat.</p>
-                <Link href={`/mentors/${mentor.id}/book`} className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-energeticOrange text-white rounded-lg font-semibold hover:bg-orange-600">
+                <Link href={`/mentors/${mentor.id}/book`} className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-energeticOrange text-white rounded-lg font-semibold hover:bg-orange-800">
                   <CalendarPlus className="w-5 h-5" /> Book a session
                 </Link>
                 <Link href="/mentorship/my-mentors" className="block text-center text-sm text-trustworthyBlue hover:underline">See your sessions</Link>
@@ -128,7 +128,7 @@ export default async function MentorProfilePage({ params }: { params: { id: stri
                 {status === "declined" && <p className="text-sm text-amber-700">Your last request wasn&apos;t accepted. You can try again with more detail on your goals.</p>}
                 <Link
                   href={user ? `/mentors/${mentor.id}/request` : `/auth/signin?callbackUrl=/mentors/${mentor.id}`}
-                  className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-energeticOrange text-white rounded-lg font-semibold hover:bg-orange-600"
+                  className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-energeticOrange text-white rounded-lg font-semibold hover:bg-orange-800"
                 >
                   <Send className="w-4 h-4" /> {user ? "Request mentorship" : "Sign in to request"}
                 </Link>

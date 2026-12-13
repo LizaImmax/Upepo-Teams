@@ -120,7 +120,7 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
               {recruiting.length ? `${recruiting.length} team${recruiting.length === 1 ? " is" : "s are"} recruiting.` : "No team is recruiting yet. Start one!"}
             </p>
             {project.isActive && (
-              <Link href={`/teams/create?projectId=${project.id}`} className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-energeticOrange text-white rounded-lg font-semibold hover:bg-orange-600">
+              <Link href={`/teams/create?projectId=${project.id}`} className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-energeticOrange text-white rounded-lg font-semibold hover:bg-orange-800">
                 <Plus className="w-4 h-4" /> Start a team
               </Link>
             )}

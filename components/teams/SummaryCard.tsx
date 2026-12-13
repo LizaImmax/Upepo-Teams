@@ -36,7 +36,7 @@ export function SummaryCard({ teamId, latest, canGenerate, note }: Props) {
       {latest ? (
         <>
           <div className="text-slate-700 whitespace-pre-line text-sm leading-relaxed">{latest.text}</div>
-          <p className="text-xs text-slate-400 mt-3">
+          <p className="text-xs text-slate-500 mt-3">
             Written by AI from {latest.checkIns} check-in{latest.checkIns === 1 ? "" : "s"} on {new Date(latest.createdAt).toLocaleDateString(undefined, { dateStyle: "medium" })}. It can get things wrong; the check-ins are the source.
           </p>
         </>

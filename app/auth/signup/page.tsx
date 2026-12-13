@@ -111,9 +111,9 @@ export default function SignUpPage() {
           <div className="grid lg:grid-cols-2 gap-12 items-center">
             {/* Left Side - Value Prop */}
             <div className="hidden lg:block">
-              <h1 className="text-4xl font-bold text-slate-900 mb-4">
+              <p className="text-4xl font-bold text-slate-900 mb-4">
                 Join Your Team Today
-              </h1>
+              </p>
               <p className="text-xl text-slate-600 mb-8">
                 Transform learning into real impact. Work on real projects, build your portfolio, and launch your career.
               </p>
@@ -172,7 +172,7 @@ export default function SignUpPage() {
             <div className="max-w-md mx-auto w-full">
               <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-8">
                 <div className="text-center mb-8">
-                  <h2 className="text-3xl font-bold text-slate-900 mb-2">Create Your Account</h2>
+                  <h1 className="text-3xl font-bold text-slate-900 mb-2">Create Your Account</h1>
                   <p className="text-slate-600">Start your journey from learning to doing</p>
                 </div>
 

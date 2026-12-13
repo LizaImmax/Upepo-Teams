@@ -52,7 +52,7 @@ export default async function PortfolioPage() {
         title="Case studies"
         subtitle="Problem → Solution → Impact. This is what employers read."
         actions={
-          <Link href="/portfolio/add" className="inline-flex items-center gap-2 px-5 py-2.5 bg-energeticOrange text-white rounded-lg font-semibold hover:bg-orange-600">
+          <Link href="/portfolio/add" className="inline-flex items-center gap-2 px-5 py-2.5 bg-energeticOrange text-white rounded-lg font-semibold hover:bg-orange-800">
             <Plus className="w-4 h-4" /> Add project
           </Link>
         }

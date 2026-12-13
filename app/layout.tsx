@@ -40,9 +40,12 @@ export default function RootLayout({
       </head>
       <body className={`${inter.className} bg-slate-50 text-darkGray antialiased`}>
         <Providers>
+          <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-white focus:text-slate-900 focus:shadow-lg">
+            Skip to content
+          </a>
           <div className="min-h-screen flex flex-col">
             <div className="print:hidden sticky top-0 z-50"><Navbar /></div>
-            <div className="flex-1">{children}</div>
+            <main id="main" className="flex-1">{children}</main>
             <div className="print:hidden"><Footer /></div>
           </div>
         </Providers>

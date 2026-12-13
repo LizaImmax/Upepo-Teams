@@ -17,7 +17,7 @@ export default function ForgotPasswordPage() {
       ) : (
         <>
           <p className="text-slate-600 mb-6">Email us from the address you signed up with and we&apos;ll help you get back in.</p>
-          <a href="mailto:upepoecosystem@gmail.com?subject=Password%20reset%20request" className="inline-block w-full px-5 py-3 bg-energeticOrange text-white rounded-lg font-semibold hover:bg-orange-600">
+          <a href="mailto:upepoecosystem@gmail.com?subject=Password%20reset%20request" className="inline-block w-full px-5 py-3 bg-energeticOrange text-white rounded-lg font-semibold hover:bg-orange-800">
             Email support
           </a>
         </>

@@ -15,7 +15,7 @@ export default async function VerifyEmailPage({ searchParams }: { searchParams: 
       <p className="text-slate-600 mb-6">
         {email ? "Thanks! Your email address is confirmed." : "This link is invalid or has expired. You can send a new one from your dashboard."}
       </p>
-      <Link href="/dashboard" className="inline-block w-full px-5 py-3 bg-energeticOrange text-white rounded-lg font-semibold hover:bg-orange-600">Go to your dashboard</Link>
+      <Link href="/dashboard" className="inline-block w-full px-5 py-3 bg-energeticOrange text-white rounded-lg font-semibold hover:bg-orange-800">Go to your dashboard</Link>
     </AuthCard>
   );
 }

@@ -62,7 +62,7 @@ function DayCard({ day, upcoming = false }: { day: Day; upcoming?: boolean }) {
           <p className="text-slate-600"><LocalTime date={day.startsAt} /></p>
         </div>
         {day.streamUrl && (
-          <a href={day.streamUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-4 py-2.5 bg-energeticOrange text-white rounded-lg font-semibold hover:bg-orange-600">
+          <a href={day.streamUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-4 py-2.5 bg-energeticOrange text-white rounded-lg font-semibold hover:bg-orange-800">
             {upcoming ? <Radio className="w-4 h-4" /> : <PlayCircle className="w-4 h-4" />} {upcoming ? "Watch live" : "Watch recording"}
           </a>
         )}

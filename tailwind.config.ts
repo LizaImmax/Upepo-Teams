@@ -53,17 +53,19 @@ const config = {
           foreground: "hsl(var(--card-foreground))",
         },
         // Upepo Teams Brand Palette
-        energeticOrange: '#FF6F3C', // Buttons, CTAs, highlights
-        trustworthyBlue: '#4A90E2', // Headers, nav, links
+        // Darkened from the original brand tints so white text on buttons, and
+        // coloured text on white, meet WCAG AA contrast (4.5:1).
+        energeticOrange: '#C94A14', // Buttons, CTAs, highlights (was #FF6F3C)
+        trustworthyBlue: '#2F6FC4', // Headers, nav, links (was #4A90E2)
         freshGreen: '#7ED957',      // Success, badges, progress
-        accentPurple: '#9B59B6',    // Icons, highlights, community
+        accentPurple: '#8A4BA3',    // Icons, highlights, community (was #9B59B6)
         softCream: '#FDF6F0',       // Backgrounds, cards, whitespace
         lightGray: '#E0E0E0',       // Dividers, subtle backgrounds
         darkGray: '#333333',        // Body text, headings
         // Legacy Upepo colors (for reference)
         upepo: {
-          blue: '#0EA5E9',
-          teal: '#14B8A6',
+          blue: '#0369A1', // was #0EA5E9
+          teal: '#0F766E', // was #14B8A6
           dark: '#0F172A',
           light: '#F8FAFC',
         },

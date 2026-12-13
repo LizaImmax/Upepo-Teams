@@ -21,7 +21,7 @@ export default function SupportPage() {
             <h2 className="text-lg font-semibold text-slate-900">Email us</h2>
             <p className="text-slate-600">Tell us what you were doing, what you expected and what happened. A screenshot helps.</p>
           </div>
-          <a href={`mailto:${EMAIL}?subject=Upepo%20Teams%20support`} className="px-5 py-3 rounded-lg bg-energeticOrange text-white font-semibold hover:bg-orange-600 text-center">{EMAIL}</a>
+          <a href={`mailto:${EMAIL}?subject=Upepo%20Teams%20support`} className="px-5 py-3 rounded-lg bg-energeticOrange text-white font-semibold hover:bg-orange-800 text-center">{EMAIL}</a>
         </Card>
         <div className="grid sm:grid-cols-3 gap-4">
           {help.map((h) => (

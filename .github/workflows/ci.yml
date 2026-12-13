@@ -54,6 +54,7 @@ jobs:
       EMAIL_API_URL: http://localhost:4010/emails
       CRON_SECRET: cronsecret
       WHATSAPP_APP_SECRET: testsecret
+      WHATSAPP_VERIFY_TOKEN: verifyme
       RATE_LIMIT_MULTIPLIER: "100"
       MOCK_DIR: /tmp/upepo-mock
       E2E_SHOTS_DIR: e2e/screenshots

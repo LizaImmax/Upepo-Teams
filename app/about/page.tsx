@@ -54,16 +54,16 @@ export default async function AboutPage() {
             <div className="grid grid-cols-2 gap-4">
               {(real
                 ? [
-                    { icon: Users, label: "Active teams", value: stats.activeTeams.toLocaleString(), color: "bg-blue-100 text-blue-600" },
-                    { icon: Award, label: "Mentors", value: stats.mentors.toLocaleString(), color: "bg-purple-100 text-purple-600" },
-                    { icon: TrendingUp, label: "Teams finished a project", value: stats.completedTeams.toLocaleString(), color: "bg-green-100 text-green-600" },
-                    { icon: Globe, label: "Members", value: stats.members.toLocaleString(), color: "bg-orange-100 text-orange-600" },
+                    { icon: Users, label: "Active teams", value: stats.activeTeams.toLocaleString(), color: "bg-blue-100 text-blue-800" },
+                    { icon: Award, label: "Mentors", value: stats.mentors.toLocaleString(), color: "bg-purple-100 text-purple-800" },
+                    { icon: TrendingUp, label: "Teams finished a project", value: stats.completedTeams.toLocaleString(), color: "bg-green-100 text-green-800" },
+                    { icon: Globe, label: "Members", value: stats.members.toLocaleString(), color: "bg-orange-100 text-orange-800" },
                   ]
                 : [
-                    { icon: Users, label: "Real teams", value: "Teams", color: "bg-blue-100 text-blue-600" },
-                    { icon: Award, label: "Mentor guidance", value: "Mentors", color: "bg-purple-100 text-purple-600" },
-                    { icon: CalendarCheck, label: "Weekly check-ins", value: "Weekly", color: "bg-green-100 text-green-600" },
-                    { icon: ShieldCheck, label: "Verified records", value: "Proof", color: "bg-orange-100 text-orange-600" },
+                    { icon: Users, label: "Real teams", value: "Teams", color: "bg-blue-100 text-blue-800" },
+                    { icon: Award, label: "Mentor guidance", value: "Mentors", color: "bg-purple-100 text-purple-800" },
+                    { icon: CalendarCheck, label: "Weekly check-ins", value: "Weekly", color: "bg-green-100 text-green-800" },
+                    { icon: ShieldCheck, label: "Verified records", value: "Proof", color: "bg-orange-100 text-orange-800" },
                   ]
               ).map((stat) => {
                 const Icon = stat.icon;
@@ -71,7 +71,7 @@ export default async function AboutPage() {
                   <div key={stat.label} className={`${stat.color} rounded-xl p-6`}>
                     <Icon className="w-8 h-8 mb-3" />
                     <div className="text-3xl font-bold mb-1">{stat.value}</div>
-                    <div className="text-sm font-medium opacity-80">{stat.label}</div>
+                    <div className="text-sm font-medium">{stat.label}</div>
                   </div>
                 );
               })}
@@ -224,7 +224,7 @@ export default async function AboutPage() {
 
           <div className="grid md:grid-cols-2 gap-8">
             <div className="bg-white rounded-xl p-8 shadow-sm border border-slate-200">
-              <div className="text-slate-400 font-bold mb-4">The Usual Approach</div>
+              <div className="text-slate-500 font-bold mb-4">The Usual Approach</div>
               <ul className="space-y-3 text-slate-600">
                 <li>• Watch videos, take notes, repeat</li>
                 <li>• Build practice projects on your own</li>

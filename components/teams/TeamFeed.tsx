@@ -49,7 +49,7 @@ export function TeamFeed({ teamId, items, userId, canModerate }: { teamId: strin
         />
         <div className="flex justify-between items-center">
           <p className="text-xs text-slate-500">Only your team and its mentors see this.</p>
-          <button type="submit" disabled={loading || !body.trim()} className="px-4 py-2 rounded-lg bg-trustworthyBlue text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-50">
+          <button type="submit" disabled={loading || !body.trim()} className="px-4 py-2 rounded-lg bg-trustworthyBlue text-white text-sm font-semibold hover:bg-blue-800 disabled:opacity-50">
             {loading ? "Posting…" : "Post"}
           </button>
         </div>
