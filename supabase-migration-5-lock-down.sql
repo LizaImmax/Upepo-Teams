@@ -9,7 +9,7 @@
 -- the public API without affecting the app.
 --
 -- Safe to run more than once. Run it in the Supabase SQL editor after
--- migrations 2 and 3.
+-- migrations 2, 3 and 4, and again after any later migration that adds tables.
 
 DO $$
 DECLARE r record;
