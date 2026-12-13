@@ -36,20 +36,6 @@ export default function Home() {
             </div>
           </div>
 
-          {/* Stats */}
-          <div className="mt-20 grid grid-cols-2 md:grid-cols-4 gap-8 max-w-4xl mx-auto">
-            {[
-              { label: "Active Teams", value: "200+" },
-              { label: "Projects Completed", value: "500+" },
-              { label: "Expert Mentors", value: "150+" },
-              { label: "Job Placements", value: "70%" },
-            ].map((stat) => (
-              <div key={stat.label} className="text-center">
-                <div className="text-3xl font-bold text-upepo-blue mb-1">{stat.value}</div>
-                <div className="text-sm text-slate-600">{stat.label}</div>
-              </div>
-            ))}
-          </div>
         </div>
       </section>
 
@@ -307,61 +293,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Testimonials Section */}
-      <section className="py-20 bg-slate-50 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-4">
-              Success Stories from Our Community
-            </h2>
-            <p className="text-xl text-slate-600">
-              Real people, real results, real careers transformed
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-8">
-            {[
-              {
-                name: "Sarah Chen",
-                role: "Software Engineer at Google",
-                image: "📱",
-                quote: "Upepo Teams helped me go from bootcamp graduate to Google engineer. The real-world projects were exactly what I needed to stand out. My team and mentor believed in me when I doubted myself.",
-              },
-              {
-                name: "Marcus Johnson",
-                role: "Startup Co-founder",
-                image: "🚀",
-                quote: "I built my first product idea into reality through Upepo. The team collaboration and mentor guidance turned my side project into a revenue-generating startup. Now we're raising our Series A.",
-              },
-              {
-                name: "Priya Patel",
-                role: "Product Manager at Stripe",
-                image: "💼",
-                quote: "The portfolio I built through Upepo Teams was my ticket to tech. Three projects. Three different industries. One comprehensive portfolio that opened doors everywhere I applied.",
-              },
-            ].map((testimonial) => (
-              <div key={testimonial.name} className="bg-white rounded-xl p-8 shadow-sm border border-slate-200">
-                <div className="flex items-center gap-4 mb-4">
-                  <div className="w-12 h-12 bg-gradient-to-br from-upepo-blue to-upepo-teal rounded-full flex items-center justify-center text-2xl">
-                    {testimonial.image}
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-slate-900">{testimonial.name}</h4>
-                    <p className="text-sm text-slate-600">{testimonial.role}</p>
-                  </div>
-                </div>
-                <div className="flex gap-1 mb-4">
-                  {[...Array(5)].map((_, i) => (
-                    <span key={i} className="text-energeticOrange">★</span>
-                  ))}
-                </div>
-                <p className="text-slate-600 italic">"{testimonial.quote}"</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* FAQ Section */}
       <section className="py-20 px-4 sm:px-6 lg:px-8">
         <div className="max-w-3xl mx-auto">
@@ -398,7 +329,7 @@ export default function Home() {
               },
               {
                 question: "Is there a job placement guarantee?",
-                answer: "We don't guarantee jobs, but 70% of our Elite members get offers within 6 months. We provide resume coaching, interview prep, and access to our job board. The real value comes from building a strong portfolio and professional network.",
+                answer: "No. We don't guarantee jobs. We provide resume coaching, interview prep, and access to our job board. The real value comes from building a strong portfolio and professional network.",
               },
             ].map((faq, idx) => (
               <details key={idx} className="group cursor-pointer">

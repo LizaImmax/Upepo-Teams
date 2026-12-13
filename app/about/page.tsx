@@ -44,23 +44,6 @@ export default function AboutPage() {
                 who share your drive and mentors who champion your success.
               </p>
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              {[
-                { icon: Users, label: "Team Projects", value: "500+", color: "bg-blue-100 text-blue-600" },
-                { icon: Award, label: "Expert Mentors", value: "150+", color: "bg-purple-100 text-purple-600" },
-                { icon: TrendingUp, label: "Job Placement", value: "70%", color: "bg-green-100 text-green-600" },
-                { icon: Globe, label: "Countries", value: "45+", color: "bg-orange-100 text-orange-600" },
-              ].map((stat) => {
-                const Icon = stat.icon;
-                return (
-                  <div key={stat.label} className={`${stat.color} rounded-xl p-6`}>
-                    <Icon className="w-8 h-8 mb-3" />
-                    <div className="text-3xl font-bold mb-1">{stat.value}</div>
-                    <div className="text-sm font-medium opacity-80">{stat.label}</div>
-                  </div>
-                );
-              })}
-            </div>
           </div>
         </div>
       </section>
@@ -262,10 +245,8 @@ export default function AboutPage() {
               </p>
               
               <p className="text-slate-600 text-lg">
-                So we created it. Today, <strong>500+ teams</strong> have built real products, 
-                <strong> 70% of members have landed jobs</strong> within 6 months, and we're just 
-                getting started. Every team that launches, every portfolio built, every career 
-                transformed, that's the wind we create.
+                So we created it. We&apos;re just getting started: every team that launches, every
+                portfolio built, every career moved forward, that&apos;s the wind we create.
               </p>
             </div>
           </div>
@@ -282,11 +263,9 @@ export default function AboutPage() {
             to help others do the same.
           </p>
           
-          <div className="grid md:grid-cols-3 gap-6 mb-12">
+          <div className="grid md:grid-cols-1 max-w-sm mx-auto gap-6 mb-12">
             {[
               { role: "Founders", count: "3", desc: "Former bootcamp grads who struggled with the certification cliff" },
-              { role: "Mentors", count: "150+", desc: "Industry professionals from top tech companies" },
-              { role: "Community", count: "5000+", desc: "Members building, learning, and growing together" },
             ].map((item) => (
               <div key={item.role} className="bg-white/10 backdrop-blur-sm rounded-xl p-6 border border-white/20">
                 <div className="text-4xl font-bold text-upepo-teal mb-2">{item.count}</div>
@@ -305,85 +284,6 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Impact Section */}
-      <section className="py-16 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-4">
-              Our Impact
-            </h2>
-            <p className="text-xl text-slate-600">
-              Real results from real people
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-8 mb-12">
-            {[
-              { 
-                stat: "70%", 
-                label: "Job Placement Rate",
-                desc: "Within 6 months of program completion"
-              },
-              { 
-                stat: "30%", 
-                label: "Avg Salary Increase",
-                desc: "Compared to pre-program expectations"
-              },
-              { 
-                stat: "4.8/5", 
-                label: "Member Satisfaction",
-                desc: "Based on 1000+ reviews"
-              },
-              { 
-                stat: "85%", 
-                label: "Project Completion",
-                desc: "Teams successfully deliver their projects"
-              },
-              { 
-                stat: "500+", 
-                label: "Projects Completed",
-                desc: "Real products deployed to production"
-              },
-              { 
-                stat: "24+", 
-                label: "Skills per Project",
-                desc: "Average new skills learned"
-              },
-            ].map((item) => (
-              <div key={item.label} className="bg-white rounded-xl p-6 shadow-sm border border-slate-200 text-center">
-                <div className="text-4xl font-bold text-upepo-blue mb-2">{item.stat}</div>
-                <div className="text-lg font-semibold text-slate-900 mb-2">{item.label}</div>
-                <div className="text-sm text-slate-600">{item.desc}</div>
-              </div>
-            ))}
-          </div>
-
-          <div className="bg-gradient-to-br from-slate-50 to-white rounded-xl p-8 border border-slate-200">
-            <h3 className="text-2xl font-bold text-slate-900 mb-6 text-center">Success Stories</h3>
-            <div className="grid md:grid-cols-2 gap-6">
-              {[
-                {
-                  name: "Sarah M.",
-                  role: "From Bootcamp to DevOps Engineer",
-                  quote: "Upepo Teams gave me what my bootcamp couldn't, real project experience. I landed my first DevOps role 4 months after joining.",
-                },
-                {
-                  name: "James K.",
-                  role: "Career Changer to Full-Stack Dev",
-                  quote: "After 10 years in finance, I needed to prove I could code professionally. My Upepo portfolio opened doors everywhere.",
-                },
-              ].map((story) => (
-                <div key={story.name} className="bg-white rounded-lg p-6 border border-slate-200">
-                  <p className="text-slate-600 italic mb-4">"{story.quote}"</p>
-                  <div className="font-semibold text-slate-900">{story.name}</div>
-                  <div className="text-sm text-slate-600">{story.role}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* CTA Section */}
       <section className="py-20 bg-gradient-to-r from-upepo-blue to-upepo-teal">
         <div className="max-w-4xl mx-auto text-center px-4 sm:px-6 lg:px-8">
@@ -391,7 +291,7 @@ export default function AboutPage() {
             Ready to Start Your Journey?
           </h2>
           <p className="text-xl text-white/90 mb-8">
-            Join thousands of professionals transforming their careers through real projects and expert mentorship
+            Join professionals building their careers through real projects and mentorship
           </p>
           <div className="flex gap-4 justify-center">
             <Link 
