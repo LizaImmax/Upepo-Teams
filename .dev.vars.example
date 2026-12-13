@@ -1,5 +1,7 @@
 # Copy to .dev.vars for `npm run cf:preview`. In production set each one with
 #   npx wrangler secret put NAME
+# Supabase connection string (not needed once Hyperdrive is set up)
+DATABASE_URL=
 NEXTAUTH_SECRET=generate-with-openssl-rand-base64-32
 CRON_SECRET=generate-with-openssl-rand-base64-32
 # Optional, each switches a feature on:
