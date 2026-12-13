@@ -6,10 +6,12 @@ import { useEffect, useRef, useState } from "react";
 import { signOut, useSession } from "next-auth/react";
 import { Menu, X, LogOut, LayoutDashboard, UserCircle2, Shield, CalendarDays, Briefcase } from "lucide-react";
 import { Avatar } from "./ui/Avatar";
+import { NotificationBell } from "./NotificationBell";
 
 const links = [
   { href: "/teams", label: "Teams" },
   { href: "/projects", label: "Projects" },
+  { href: "/briefs", label: "Briefs" },
   { href: "/mentors", label: "Mentors" },
   { href: "/about", label: "About" },
 ];
@@ -58,7 +60,7 @@ export function Navbar() {
         <div className="flex justify-between items-center h-16">
           <Link href="/" className="flex items-center gap-2 shrink-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.png" alt="" className="w-10 h-10 object-contain rounded-md" />
+            <img src="/logo-96.png" alt="" width={40} height={40} className="w-10 h-10 object-contain rounded-md" />
             <span className="text-xl font-bold text-darkGray">Upepo Teams</span>
           </Link>
 
@@ -82,7 +84,9 @@ export function Navbar() {
             {status === "loading" ? (
               <div className="w-28 h-9 rounded-lg bg-slate-200/70 animate-pulse" />
             ) : user ? (
-              <div className="relative" ref={menuRef}>
+              <>
+              <NotificationBell />
+              <div className="relative ml-1" ref={menuRef}>
                 <button
                   onClick={() => setMenuOpen((v) => !v)}
                   aria-expanded={menuOpen}
@@ -115,6 +119,7 @@ export function Navbar() {
                   </div>
                 )}
               </div>
+              </>
             ) : (
               <>
                 <Link href="/auth/signin" className="px-3 py-2 text-sm font-medium text-darkGray hover:text-energeticOrange transition">
@@ -128,6 +133,8 @@ export function Navbar() {
           </div>
 
           {/* Mobile toggle */}
+          <div className="md:hidden flex items-center gap-1">
+          {user && <NotificationBell />}
           <button
             className="md:hidden p-2 -mr-2 rounded-md text-darkGray hover:bg-white/70"
             onClick={() => setOpen((v) => !v)}
@@ -137,6 +144,7 @@ export function Navbar() {
           >
             {open ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </button>
+          </div>
         </div>
       </nav>
 

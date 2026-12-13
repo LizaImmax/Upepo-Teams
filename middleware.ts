@@ -18,6 +18,7 @@ export const config = {
     "/admin/:path*",
     "/users/:path*",
     "/settings/:path*",
+    "/notifications",
   ],
 };
 

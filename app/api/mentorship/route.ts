@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { handler, parseBody, requireUser, badRequest, notFound, ApiError } from "@/lib/api";
 import { mentorshipRequestSchema } from "@/lib/validation";
+import { notify } from "@/lib/notify";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +36,13 @@ export const POST = handler(async (req: Request) => {
 
   const mentorship = await prisma.mentorship.create({
     data: { mentorId, menteeId: user.id, message: message ?? null },
+  });
+  await notify(mentorId, {
+    kind: "mentorship",
+    title: `${user.name ?? "A member"} asked you to be their mentor`,
+    body: message ?? undefined,
+    url: "/mentorship/my-mentors",
+    whatsapp: true,
   });
   return NextResponse.json({ mentorship }, { status: 201 });
 });

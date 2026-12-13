@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { handler, parseBody, requireUser, getOptionalUser } from "@/lib/api";
 import { portfolioCreateSchema } from "@/lib/validation";
+import { assertTeamLink } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +23,7 @@ export const GET = handler(async (req: Request) => {
 export const POST = handler(async (req: Request) => {
   const user = await requireUser();
   const { imageUrl, ...data } = await parseBody(req, portfolioCreateSchema);
+  if (data.teamId) await assertTeamLink(data.teamId, user.id);
 
   const item = await prisma.portfolioProject.create({
     data: {

@@ -1,7 +1,8 @@
 import Link from "next/link";
+import { LiteToggle } from "./LiteToggle";
 
 const sections = [
-  { title: "Platform", links: [["/teams", "Browse Teams"], ["/projects", "Projects"], ["/mentors", "Find Mentors"], ["/portfolio", "Portfolios"]] },
+  { title: "Platform", links: [["/teams", "Browse Teams"], ["/briefs", "Real briefs"], ["/demo-day", "Demo day"], ["/mentors", "Find Mentors"]] },
   { title: "Company", links: [["/about", "About"], ["/blog", "Blog"], ["/careers", "Careers"], ["mailto:upepoecosystem@gmail.com", "Contact"]] },
   { title: "Resources", links: [["/docs", "Documentation"], ["/guides", "Guides"], ["/faq", "FAQ"], ["/support", "Support"]] },
 ];
@@ -12,7 +13,7 @@ export function Footer() {
       <div className="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-5 gap-8">
         <div className="col-span-2 flex flex-col items-start gap-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.png" alt="" className="w-12 h-12 object-contain rounded-md mb-1" />
+          <img src="/logo-96.png" alt="" width={48} height={48} className="w-12 h-12 object-contain rounded-md mb-1" />
           <span className="text-xl font-bold">Upepo Teams</span>
           <span className="text-slate-400 text-sm max-w-xs">Where learning meets doing. Build real products with a team and a mentor.</span>
         </div>
@@ -33,8 +34,9 @@ export function Footer() {
           </div>
         ))}
       </div>
-      <div className="max-w-7xl mx-auto border-t border-slate-800 mt-10 pt-6 text-slate-500 text-xs text-center">
-        &copy; {new Date().getFullYear()} Upepo Teams. All rights reserved.
+      <div className="max-w-7xl mx-auto border-t border-slate-800 mt-10 pt-6 text-slate-500 text-xs flex flex-col sm:flex-row items-center justify-between gap-3">
+        <span>&copy; {new Date().getFullYear()} Upepo Teams. All rights reserved.</span>
+        <LiteToggle />
       </div>
     </footer>
   );

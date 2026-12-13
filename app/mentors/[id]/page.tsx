@@ -20,6 +20,20 @@ export default async function MentorProfilePage({ params }: { params: { id: stri
   });
   if (!mentor) notFound();
 
+  const [teamsSupported, signOffs, menteesAllTime, teamsFinished] = await Promise.all([
+    prisma.mentorSession.findMany({ where: { mentorId: mentor.id, teamId: { not: null }, status: { in: ["scheduled", "completed"] } }, select: { teamId: true }, distinct: ["teamId"] }),
+    prisma.endorsement.count({ where: { authorId: mentor.id, kind: "mentor" } }),
+    prisma.mentorship.count({ where: { mentorId: mentor.id, status: { in: ["matched", "completed"] } } }),
+    prisma.team.count({
+      where: {
+        status: "COMPLETED",
+        OR: [
+          { mentorSessions: { some: { mentorId: mentor.id, status: "completed" } } },
+          { members: { some: { user: { mentees: { some: { mentorId: mentor.id, status: { in: ["matched", "completed"] } } } } } } },
+        ],
+      },
+    }),
+  ]);
   const user = await getSessionUser();
   const mentorship = user
     ? await prisma.mentorship.findFirst({ where: { mentorId: mentor.id, menteeId: user.id }, orderBy: { createdAt: "desc" } })
@@ -42,10 +56,17 @@ export default async function MentorProfilePage({ params }: { params: { id: stri
                   {mentor.linkedIn && <a href={mentor.linkedIn} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 hover:text-trustworthyBlue"><Linkedin className="w-4 h-4" /> LinkedIn</a>}
                   {mentor.github && <a href={mentor.github} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 hover:text-trustworthyBlue"><Github className="w-4 h-4" /> GitHub</a>}
                 </div>
-                <div className="flex gap-6 mt-4 text-sm">
-                  <div><span className="text-2xl font-bold text-slate-900">{mentor._count.mentorships}</span> <span className="text-slate-500">active mentees</span></div>
-                  <div><span className="text-2xl font-bold text-slate-900">{mentor._count.mentoringSessions}</span> <span className="text-slate-500">sessions held</span></div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-5 text-sm">
+                  {[
+                    { n: mentor._count.mentoringSessions, label: "sessions held" },
+                    { n: menteesAllTime, label: "mentees" },
+                    { n: teamsSupported.length, label: "teams supported" },
+                    { n: teamsFinished, label: "teams finished" },
+                  ].map((x) => (
+                    <p key={x.label}><span className="block text-2xl font-bold text-slate-900">{x.n}</span><span className="text-slate-500">{x.label}</span></p>
+                  ))}
                 </div>
+                {signOffs > 0 && <p className="text-sm text-trustworthyBlue font-medium mt-3">Has signed off the work of {signOffs} team member{signOffs === 1 ? "" : "s"}</p>}
               </div>
             </div>
             {mentor.bio && <p className="text-slate-700 mt-6 whitespace-pre-line">{mentor.bio}</p>}

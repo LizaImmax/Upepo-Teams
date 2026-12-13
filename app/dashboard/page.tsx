@@ -7,6 +7,9 @@ import { PageShell, Card } from "@/components/PageShell";
 import { Badge } from "@/components/ui/Badge";
 import { LocalTime } from "@/components/ui/LocalTime";
 import { teamStatusLabel, sessionStatusLabel } from "@/lib/format";
+import { healthForTeams } from "@/lib/checkins";
+import { healthStyle } from "@/lib/health";
+import { HealthDot } from "@/components/teams/HealthPanel";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +34,26 @@ export default async function DashboardPage() {
     prisma.teamApplication.count({ where: { status: "pending", team: { OR: [{ creatorId: user.id }, { members: { some: { userId: user.id, status: "ACTIVE", role: { contains: "lead", mode: "insensitive" } } } }] } } }),
     prisma.user.findUnique({ where: { id: user.id }, select: { bio: true, skills: true } }),
   ]);
+
+  // Teams this mentor has worked with, worst health first.
+  const mentoredTeams =
+    user.role === "MENTOR" || user.role === "ADMIN"
+      ? await prisma.team.findMany({
+          where: {
+            status: "ACTIVE",
+            ...(user.role === "MENTOR" ? { mentorSessions: { some: { mentorId: user.id, status: { in: ["requested", "scheduled", "completed"] } } } } : {}),
+          },
+          select: { id: true, name: true },
+          take: 100,
+        })
+      : [];
+  const health = await healthForTeams([...memberships.map((m) => m.teamId), ...mentoredTeams.map((t) => t.id)]);
+  const order = { red: 0, yellow: 1, green: 2, none: 3 } as const;
+  const watchList = mentoredTeams
+    .map((t) => ({ ...t, health: health.get(t.id)! }))
+    .filter((t) => user.role === "MENTOR" || t.health.level !== "green")
+    .sort((a, b) => order[a.health.level] - order[b.health.level])
+    .slice(0, 8);
 
   const firstName = user.name?.split(" ")[0] ?? "there";
   const sessionRequests = sessions.filter((s) => s.mentorId === user.id && s.status === "requested").length;
@@ -74,6 +97,27 @@ export default async function DashboardPage() {
         ))}
       </div>
 
+      {watchList.length > 0 && (
+        <Card className="p-6 mb-8">
+          <h2 className="text-lg font-semibold text-slate-900 mb-1">{user.role === "ADMIN" ? "Teams that need attention" : "Teams you mentor"}</h2>
+          <p className="text-sm text-slate-500 mb-4">From their check-ins over the last 3 weeks.</p>
+          <ul className="divide-y divide-slate-100">
+            {watchList.map((t) => (
+              <li key={t.id}>
+                <Link href={`/teams/${t.id}`} className="flex items-start gap-3 py-3 hover:bg-slate-50 -mx-2 px-2 rounded-lg">
+                  <span className="mt-1.5"><HealthDot level={t.health.level} /></span>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-slate-900">{t.name} <span className="font-normal text-sm text-slate-500">· {healthStyle[t.health.level].label}</span></p>
+                    {t.health.reasons.length > 0 && <p className="text-sm text-slate-600">{t.health.reasons.join(". ")}</p>}
+                  </div>
+                  <ArrowRight className="w-4 h-4 mt-1 text-slate-400" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
       <div className="grid lg:grid-cols-3 gap-8">
         <Card className="lg:col-span-2 p-6">
           <div className="flex items-center justify-between mb-4">
@@ -96,6 +140,7 @@ export default async function DashboardPage() {
                       <p className="text-sm text-slate-500 truncate">{m.role}{m.team.project && ` · ${m.team.project.title}`}</p>
                     </div>
                     <div className="flex items-center gap-3 shrink-0">
+                      {health.get(m.teamId) && health.get(m.teamId)!.level !== "none" && <HealthDot level={health.get(m.teamId)!.level} />}
                       <span className="text-sm text-slate-500">{m.team._count.members}/{m.team.maxMembers}</span>
                       <Badge tone={teamStatusLabel[m.team.status]!.tone}>{teamStatusLabel[m.team.status]!.label}</Badge>
                     </div>

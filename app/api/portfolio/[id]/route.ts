@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { handler, parseBody, requireUser, getOptionalUser, notFound } from "@/lib/api";
 import { portfolioUpdateSchema } from "@/lib/validation";
+import { assertTeamLink } from "@/lib/permissions";
 
 type Ctx = { params: { id: string } };
 
@@ -23,6 +24,7 @@ export const PUT = handler(async (req: Request, { params }: Ctx) => {
   const user = await requireUser();
   await ownItem(params.id, user.id);
   const { imageUrl, ...data } = await parseBody(req, portfolioUpdateSchema);
+  if (data.teamId) await assertTeamLink(data.teamId, user.id);
   const item = await prisma.portfolioProject.update({
     where: { id: params.id },
     data: { ...data, ...(imageUrl !== undefined && { images: imageUrl ? [imageUrl] : [] }) },

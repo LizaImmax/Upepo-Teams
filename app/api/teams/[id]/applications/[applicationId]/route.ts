@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { handler, parseBody, requireUser, notFound, ApiError } from "@/lib/api";
 import { assertTeamManager } from "@/lib/permissions";
+import { notify } from "@/lib/notify";
 
 type Ctx = { params: { id: string; applicationId: string } };
 
@@ -34,6 +35,15 @@ export const PATCH = handler(async (req: Request, { params }: Ctx) => {
   } else {
     await prisma.teamApplication.update({ where: { id: application.id }, data: { status } });
   }
+
+  const t = await prisma.team.findUnique({ where: { id: team.id }, select: { name: true } });
+  await notify(application.userId, {
+    kind: "application",
+    title: status === "accepted" ? `You're in! Welcome to ${t?.name ?? "the team"}` : `Your application to ${t?.name ?? "the team"} wasn't accepted this time`,
+    body: status === "accepted" ? "Say hello to your teammates and submit your first weekly check-in." : "Have a look at the teams suggested for you.",
+    url: status === "accepted" ? `/teams/${team.id}` : "/teams",
+    whatsapp: status === "accepted",
+  });
 
   return NextResponse.json({ message: `Application ${status}` });
 });

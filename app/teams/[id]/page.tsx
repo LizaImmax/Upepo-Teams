@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Users, Target, Globe2, Pencil, UserCog, CheckCircle2, Circle, HeartPulse } from "lucide-react";
+import { Users, Target, Globe2, Pencil, UserCog, CheckCircle2, Circle, BadgeCheck, Building2, Presentation } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/session";
 import { canManageTeam } from "@/lib/teams";
@@ -10,6 +10,11 @@ import { Badge } from "@/components/ui/Badge";
 import { LocalTime } from "@/components/ui/LocalTime";
 import { JoinTeamForm, LeaveTeamButton, CheckInButton } from "@/components/teams/TeamActions";
 import { teamStatusLabel, projectTypeLabel, difficultyLabel } from "@/lib/format";
+import { teamHealth } from "@/lib/health";
+import { skillGaps } from "@/lib/matching";
+import { canMentorEndorse, canOrgEndorse, teamMentorIds } from "@/lib/endorsements";
+import { HealthPanel } from "@/components/teams/HealthPanel";
+import { MentorSignOff, OrgFeedback, DemoDaySignup } from "@/components/teams/Endorse";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +26,7 @@ const stages = [
   { name: "Showcase", until: 10 },
 ];
 
-const health = {
+const checkInHealth = {
   green: { label: "On track", cls: "text-green-700 bg-green-50" },
   yellow: { label: "Some concerns", cls: "text-amber-700 bg-amber-50" },
   red: { label: "Needs help", cls: "text-red-700 bg-red-50" },
@@ -38,7 +43,12 @@ export default async function TeamDetailPage({ params }: { params: { id: string 
         include: { user: { select: { id: true, name: true, image: true, skills: true } } },
         orderBy: { joinedAt: "asc" },
       },
-      checkIns: { orderBy: { createdAt: "desc" }, take: 5, include: { author: { select: { name: true } } } },
+      checkIns: { orderBy: { createdAt: "desc" }, take: 20, include: { author: { select: { name: true } } } },
+      endorsements: {
+        orderBy: { createdAt: "asc" },
+        include: { author: { select: { id: true, name: true, headline: true } }, subject: { select: { id: true, name: true } } },
+      },
+      demoDayEntries: { include: { demoDay: { select: { id: true, title: true, startsAt: true } } } },
       _count: { select: { applications: { where: { status: "pending" } } } },
     },
   });
@@ -57,7 +67,35 @@ export default async function TeamDetailPage({ params }: { params: { id: string 
   const currentStage = team.status === "FORMING" ? -1 : stages.findIndex((s) => week <= scaled(s.until));
   const spots = team.maxMembers - team.members.length;
   const st = teamStatusLabel[team.status]!;
-  const latest = team.checkIns[0];
+
+  // Health is shown to the team, its mentors and admins; never publicly.
+  const mentorIds = await teamMentorIds(team.id);
+  const isTeamMentor = !!user && mentorIds.includes(user.id);
+  const canSeeHealth = isMember || isManager || isTeamMentor || user?.role === "ADMIN";
+  const health = teamHealth({
+    status: team.status,
+    activeSince: team.createdAt,
+    memberCount: team.members.length,
+    checkIns: team.checkIns.filter((c) => c.createdAt.getTime() > Date.now() - 21 * 864e5),
+  });
+  const gaps = skillGaps(team);
+
+  const mentorSignOffs = team.endorsements.filter((e) => e.kind === "mentor");
+  const orgFeedback = team.endorsements.filter((e) => e.kind === "organisation");
+  const verifiedBy = (userId: string) => mentorSignOffs.filter((e) => e.subjectId === userId);
+
+  // What the viewer can do.
+  const endorsable =
+    user && (user.role === "MENTOR" || user.role === "ADMIN")
+      ? (await Promise.all(team.members.map(async (m) => ((await canMentorEndorse(user, team.id, m.userId)) ? m : null)))).filter(
+          (m): m is (typeof team.members)[number] => m !== null
+        )
+      : [];
+  const canGiveOrgFeedback = user ? await canOrgEndorse(user, team.id) : false;
+  const upcomingDays =
+    isManager && (team.status === "ACTIVE" || team.status === "COMPLETED")
+      ? await prisma.demoDay.findMany({ where: { startsAt: { gt: new Date() } }, orderBy: { startsAt: "asc" }, take: 5 })
+      : [];
 
   return (
     <PageShell
@@ -91,12 +129,20 @@ export default async function TeamDetailPage({ params }: { params: { id: string 
             <p className="text-slate-700 whitespace-pre-line">{team.description}</p>
             {team.requiredSkills.length > 0 && (
               <div className="mt-5">
-                <p className="text-sm font-medium text-slate-500 mb-2">Skills we&apos;re looking for</p>
+                <p className="text-sm font-medium text-slate-500 mb-2">Skills the team needs</p>
                 <div className="flex flex-wrap gap-2">
-                  {team.requiredSkills.map((s) => (
-                    <span key={s} className="px-3 py-1 bg-blue-50 text-trustworthyBlue rounded-full text-sm font-medium">{s}</span>
-                  ))}
+                  {team.requiredSkills.map((s) => {
+                    const missing = gaps.includes(s);
+                    return (
+                      <span key={s} className={`px-3 py-1 rounded-full text-sm font-medium ${missing ? "bg-orange-50 text-orange-800 ring-1 ring-orange-200" : "bg-blue-50 text-trustworthyBlue"}`}>
+                        {s}{!missing && <CheckCircle2 className="inline w-3.5 h-3.5 ml-1 -mt-0.5" aria-label="covered" />}
+                      </span>
+                    );
+                  })}
                 </div>
+                {gaps.length > 0 && (team.status === "FORMING" || team.status === "ACTIVE") && (
+                  <p className="text-sm text-orange-800 mt-3">Still looking for: <strong>{gaps.join(", ")}</strong></p>
+                )}
               </div>
             )}
           </Card>
@@ -149,6 +195,48 @@ export default async function TeamDetailPage({ params }: { params: { id: string 
             </Card>
           )}
 
+          {(mentorSignOffs.length > 0 || orgFeedback.length > 0) && (
+            <Card className="p-6">
+              <h2 className="text-lg font-semibold text-slate-900 mb-4">Verified by mentors and partners</h2>
+              <ul className="space-y-5">
+                {orgFeedback.map((e) => (
+                  <li key={e.id} className="flex gap-3">
+                    <Building2 className="w-5 h-5 text-accentPurple shrink-0 mt-0.5" />
+                    <div>
+                      <p className="text-slate-700 whitespace-pre-line">&ldquo;{e.statement}&rdquo;</p>
+                      <p className="text-sm text-slate-500 mt-1">{e.author.name ?? "The organisation"}{team.project?.companyName ? `, ${team.project.companyName}` : ""} · brief owner</p>
+                    </div>
+                  </li>
+                ))}
+                {mentorSignOffs.map((e) => (
+                  <li key={e.id} className="flex gap-3">
+                    <BadgeCheck className="w-5 h-5 text-trustworthyBlue shrink-0 mt-0.5" />
+                    <div>
+                      <p className="text-sm font-semibold text-slate-900">{e.subject?.name ?? "Member"} · {e.role}</p>
+                      <p className="text-slate-700 whitespace-pre-line">&ldquo;{e.statement}&rdquo;</p>
+                      <p className="text-sm text-slate-500 mt-1">Signed off by <Link href={`/mentors/${e.author.id}`} className="hover:underline">{e.author.name ?? "a mentor"}</Link>{e.author.headline ? `, ${e.author.headline}` : ""}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+
+          {(endorsable.length > 0 || canGiveOrgFeedback) && (
+            <Card className="p-6 space-y-8">
+              {endorsable.length > 0 && (
+                <MentorSignOff
+                  teamId={team.id}
+                  members={endorsable.map((m) => {
+                    const mine = mentorSignOffs.find((e) => e.subjectId === m.userId && e.author.id === user!.id);
+                    return { userId: m.userId, name: m.user.name ?? "Member", role: m.role, existing: mine ? { role: mine.role, statement: mine.statement } : undefined };
+                  })}
+                />
+              )}
+              {canGiveOrgFeedback && <OrgFeedback teamId={team.id} existing={orgFeedback.find((e) => e.author.id === user!.id)?.statement} />}
+            </Card>
+          )}
+
           {isMember && (
             <Card className="p-6">
               <h2 className="text-lg font-semibold text-slate-900 mb-4">Recent check-ins</h2>
@@ -156,11 +244,11 @@ export default async function TeamDetailPage({ params }: { params: { id: string 
                 <p className="text-slate-500">No check-ins yet. Submit the first one to keep your team aligned.</p>
               ) : (
                 <ul className="divide-y divide-slate-100">
-                  {team.checkIns.map((c) => (
+                  {team.checkIns.slice(0, 5).map((c) => (
                     <li key={c.id} className="py-4 first:pt-0">
                       <div className="flex items-center justify-between mb-2 text-sm">
                         <span className="font-medium text-slate-900">Week {c.week} · {c.author?.name ?? "A member"}</span>
-                        <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${health[c.healthStatus]?.cls}`}>{health[c.healthStatus]?.label}</span>
+                        <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${checkInHealth[c.healthStatus]?.cls}`}>{checkInHealth[c.healthStatus]?.label}</span>
                       </div>
                       <p className="text-sm text-slate-700"><span className="font-medium">Done:</span> {c.accomplished}</p>
                       <p className="text-sm text-slate-700"><span className="font-medium">Next:</span> {c.nextGoals}</p>
@@ -175,18 +263,43 @@ export default async function TeamDetailPage({ params }: { params: { id: string 
         </div>
 
         <aside className="space-y-6">
+          {canSeeHealth && !isMember && team.status === "ACTIVE" && (
+            <Card className="p-6">
+              <HealthPanel health={health} audience="mentor" />
+            </Card>
+          )}
+          {team.demoDayEntries.length > 0 && (
+            <Card className="p-6">
+              <div className="flex items-center gap-2 mb-2"><Presentation className="w-5 h-5 text-energeticOrange" /><h2 className="font-semibold text-slate-900">Demo day</h2></div>
+              {team.demoDayEntries.map((d) => (
+                <p key={d.id} className="text-sm text-slate-700">
+                  {d.demoDay.startsAt > new Date() ? "Presenting at" : "Presented at"}{" "}
+                  <Link href="/demo-day" className="font-medium text-trustworthyBlue hover:underline">{d.demoDay.title}</Link> · <LocalTime date={d.demoDay.startsAt} withTime={false} />
+                </p>
+              ))}
+            </Card>
+          )}
+          {upcomingDays.length > 0 && (
+            <Card className="p-6">
+              <DemoDaySignup
+                teamId={team.id}
+                days={upcomingDays.map((d) => {
+                  const entry = team.demoDayEntries.find((x) => x.demoDayId === d.id);
+                  return { id: d.id, title: d.title, startsAt: d.startsAt.toISOString(), entry: entry ? { summary: entry.summary, demoUrl: entry.demoUrl, videoUrl: entry.videoUrl } : undefined };
+                })}
+              />
+            </Card>
+          )}
           <Card className="p-6">
             {isMember ? (
               <div className="space-y-4">
                 <p className="text-sm text-slate-600">You&apos;re on this team.</p>
                 {team.status !== "COMPLETED" && team.status !== "ARCHIVED" && <CheckInButton teamId={team.id} week={week} />}
-                {latest && (
-                  <div className={`flex items-center gap-2 text-sm rounded-lg p-3 ${health[latest.healthStatus]?.cls}`}>
-                    <HeartPulse className="w-4 h-4" /> Latest health: {health[latest.healthStatus]?.label}
-                  </div>
-                )}
+                {team.status === "ACTIVE" && <HealthPanel health={health} audience="member" />}
                 {user && user.id !== team.creatorId && <LeaveTeamButton teamId={team.id} userId={user.id} />}
               </div>
+            ) : isTeamMentor ? (
+              <p className="text-slate-600">You mentor this team. You get its health alerts and can sign off members&apos; work on this page.</p>
             ) : team.status === "FORMING" || team.status === "ACTIVE" ? (
               spots > 0 ? (
                 <>
@@ -211,6 +324,9 @@ export default async function TeamDetailPage({ params }: { params: { id: string 
                   <div className="min-w-0">
                     <p className="font-medium text-slate-900 truncate">{m.user.name ?? "Member"}{user?.id === m.userId && <span className="text-slate-400 font-normal"> (you)</span>}</p>
                     <p className="text-sm text-slate-500 truncate">{m.role}</p>
+                    {verifiedBy(m.userId).length > 0 && (
+                      <p className="text-xs text-trustworthyBlue font-medium flex items-center gap-1 mt-0.5"><BadgeCheck className="w-3.5 h-3.5" /> Verified by a mentor</p>
+                    )}
                   </div>
                 </li>
               ))}

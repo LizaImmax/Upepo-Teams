@@ -57,3 +57,15 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Low-data mode: no animations, transitions or blur effects. */
+.lite *, .lite *::before, .lite *::after {
+  animation: none !important;
+  transition: none !important;
+  backdrop-filter: none !important;
+}
+.lite img[data-optional] { display: none !important; }
+
+@media print {
+  body { background: white !important; }
+}

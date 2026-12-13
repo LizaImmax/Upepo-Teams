@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Briefcase, Plus, ExternalLink, Github, Pencil, EyeOff, Star } from "lucide-react";
+import { Briefcase, Plus, ExternalLink, Github, Pencil, EyeOff, Star, BadgeCheck, Share2 } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requirePageUser } from "@/lib/session";
 import { PageShell, Card } from "@/components/PageShell";
@@ -11,10 +11,13 @@ export const dynamic = "force-dynamic";
 export default async function PortfolioPage() {
   const user = await requirePageUser("/portfolio");
   const [profile, items, teamsDone] = await Promise.all([
-    prisma.user.findUnique({ where: { id: user.id }, select: { name: true, image: true, headline: true, bio: true, skills: true, certifications: true, github: true, linkedIn: true } }),
+    prisma.user.findUnique({ where: { id: user.id }, select: { name: true, image: true, headline: true, bio: true, skills: true, certifications: true, github: true, linkedIn: true, handle: true } }),
     prisma.portfolioProject.findMany({ where: { userId: user.id }, orderBy: [{ featured: "desc" }, { createdAt: "desc" }] }),
     prisma.teamMember.count({ where: { userId: user.id } }),
   ]);
+  const signedOffTeams = new Set(
+    (await prisma.endorsement.findMany({ where: { subjectId: user.id, kind: "mentor" }, select: { teamId: true } })).map((e) => e.teamId)
+  );
   const allSkills = Array.from(new Set([...(profile?.skills ?? []), ...items.flatMap((i) => i.skills)]));
 
   return (
@@ -32,7 +35,14 @@ export default async function PortfolioPage() {
               <span><strong className="text-xl">{allSkills.length}</strong> skills</span>
             </div>
           </div>
-          <Link href="/settings/profile" className="px-4 py-2 bg-white/15 hover:bg-white/25 rounded-lg font-semibold text-sm">Edit profile</Link>
+          <div className="flex flex-col gap-2">
+            {profile?.handle ? (
+              <Link href={`/u/${profile.handle}`} className="inline-flex items-center gap-2 px-4 py-2 bg-white text-trustworthyBlue rounded-lg font-semibold text-sm hover:bg-white/90"><Share2 className="w-4 h-4" /> View public page</Link>
+            ) : (
+              <Link href="/settings/profile" className="inline-flex items-center gap-2 px-4 py-2 bg-white text-trustworthyBlue rounded-lg font-semibold text-sm hover:bg-white/90"><Share2 className="w-4 h-4" /> Get a shareable link</Link>
+            )}
+            <Link href="/settings/profile" className="px-4 py-2 bg-white/15 hover:bg-white/25 rounded-lg font-semibold text-sm text-center">Edit profile</Link>
+          </div>
         </div>
       </section>
 
@@ -57,7 +67,13 @@ export default async function PortfolioPage() {
                 )}
                 <div className="p-6 flex-1 flex flex-col">
                   <div className="flex items-start justify-between gap-3">
-                    <h2 className="text-xl font-bold text-slate-900">{p.title}</h2>
+                    <div>
+                      <h2 className="text-xl font-bold text-slate-900">{p.title}</h2>
+                      {p.teamId && signedOffTeams.has(p.teamId) && (
+                        <p className="text-sm text-trustworthyBlue font-medium flex items-center gap-1 mt-1"><BadgeCheck className="w-4 h-4" /> Verified by a mentor</p>
+                      )}
+                      {p.teamId && !signedOffTeams.has(p.teamId) && <p className="text-sm text-slate-500 mt-1">Linked to your team · awaiting mentor sign-off</p>}
+                    </div>
                     <div className="flex items-center gap-2 shrink-0 text-slate-400">
                       {p.featured && <Star className="w-4 h-4 text-amber-500" aria-label="Featured" />}
                       {!p.isPublic && <EyeOff className="w-4 h-4" aria-label="Private" />}

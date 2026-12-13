@@ -16,6 +16,20 @@ Break the "Certification Cliff" - where people have certificates but no real-wor
 
 ## 🚀 Key Features
 
+### ⭐ What makes Upepo Teams different
+
+- **Verified work records.** Link a portfolio project to your team and it shows your role, your weekly
+  check-ins, a sign-off from the mentor who worked with your team, and feedback from the organisation
+  behind the brief. Shareable public page at `/u/<handle>`, plus a printable certificate once the team finishes.
+- **WhatsApp check-ins and reminders.** Members can reply to a reminder with their weekly check-in
+  (English or Swahili labels). Session reminders go out 24 hours and 1 hour before.
+- **Real briefs and demo day.** Organisations post briefs at `/briefs`; teams present at `/demo-day`.
+- **Team health early warning.** A traffic light from check-ins, missed weeks and participation.
+  Mentors and leads are alerted when a team turns red.
+- **Balanced team suggestions.** Members see teams that are missing their skills; leads see which gap
+  each applicant fills.
+- **Low-data mode.** Hides photos and animations; on automatically when the browser asks to save data.
+
 ### ✅ Fully Implemented
 
 #### 👥 Team Formation & Matching
@@ -253,6 +267,17 @@ GOOGLE_CLIENT_ID=""
 GOOGLE_CLIENT_SECRET=""
 ```
 
+Optional, for reminders and WhatsApp (see `.env.example` for details):
+
+```env
+CRON_SECRET=""              # protects /api/cron/reminders
+WHATSAPP_TOKEN=""           # WhatsApp Cloud API; nothing is sent until set
+WHATSAPP_PHONE_NUMBER_ID=""
+WHATSAPP_VERIFY_TOKEN=""    # for the webhook at /api/whatsapp/webhook
+WHATSAPP_APP_SECRET=""      # checks that webhook calls really come from Meta
+WHATSAPP_TEMPLATE=""        # approved template with one {{1}} variable
+```
+
 > ⚠️ `NEXTAUTH_SECRET` is **required in production**. Without it every `/api/auth/*` route returns 500,
 > sign-in breaks, and every signed-in page redirects to an error page.
 
@@ -266,6 +291,22 @@ GOOGLE_CLIENT_SECRET=""
 4. Apply the schema to the production database: `DATABASE_URL=... npm run db:push`
    (the build only runs `prisma generate`; it does not change the database)
 5. Deploy!
+
+### Database updates
+
+Run these in the Supabase SQL editor, in order, if you aren't using `npm run db:push`:
+`supabase-migration-2-booking.sql`, then `supabase-migration-3-standout.sql`.
+
+### Reminders and WhatsApp
+
+- **Reminders job:** call `GET /api/cron/reminders` every hour with the header
+  `Authorization: Bearer $CRON_SECRET`. It sends session reminders, weekly check-in reminders and
+  team health alerts. Every message has a dedupe key, so running it more often never double-sends.
+  On Cloudflare Workers, add a Cron Trigger (`0 * * * *`) whose scheduled handler fetches this URL.
+- **WhatsApp:** create a WhatsApp Business app in Meta for Developers, set the webhook callback to
+  `https://<your-domain>/api/whatsapp/webhook` with your `WHATSAPP_VERIFY_TOKEN`, subscribe to
+  `messages`, and get a message template approved (one body variable). Members add their number and
+  turn WhatsApp on under Profile settings. Replying STOP turns it off.
 
 ### Making someone a mentor or admin
 
@@ -295,6 +336,7 @@ npm start
 - `npm run build` - Build for production
 - `npm start` - Start production server
 - `npm run lint` - Run ESLint
+- `npm test` - Unit tests for team health, matching and WhatsApp parsing
 - `npm run db:push` - Push schema to database
 - `npm run db:studio` - Open Prisma Studio
 - `npm run db:migrate` - Create migration

@@ -48,7 +48,7 @@ export default function MeetTheTeamPage() {
           <p className="text-xl text-slate-600 mb-8">
             The people behind Upepo Teams, builders, dreamers, and believers in your potential.
           </p>
-          <img src="/logo.png" alt="Upepo Teams Logo" className="mx-auto mb-10 w-48 h-48 object-contain" />
+          <img src="/logo-384.png" alt="Upepo Teams Logo" className="mx-auto mb-10 w-48 h-48 object-contain" />
           <div className="text-upepo-blue font-semibold text-lg mb-2">United by a single mission:</div>
           <div className="text-slate-800 text-xl italic mb-2">“To turn knowledge into real-world impact, together.”</div>
         </div>

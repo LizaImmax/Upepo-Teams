@@ -85,6 +85,13 @@ model User {
   // Career info
   careerStage   String? // "bootcamp_grad", "career_changer", etc.
   lookingForJob Boolean @default(false)
+
+  // Public profile at /u/<handle>
+  handle        String?   @unique
+
+  // WhatsApp check-ins and reminders (E.164, e.g. +254712345678)
+  phone          String?  @unique
+  whatsappOptIn  Boolean  @default(false)
   
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
@@ -110,6 +117,9 @@ model User {
   accounts          Account[]
   sessions          Session[]
   teamCheckIns      TeamCheckIn[] @relation("CheckInAuthor")
+  endorsementsGiven    Endorsement[] @relation("EndorsementAuthor")
+  endorsementsReceived Endorsement[] @relation("EndorsementSubject")
+  notifications     Notification[]
   
   @@index([email])
 }
@@ -182,6 +192,9 @@ model Team {
   portfolios      Portfolio[]
   invites         TeamInvite[]
   applications    TeamApplication[]
+  endorsements    Endorsement[]
+  demoDayEntries  DemoDayEntry[]
+  portfolioProjects PortfolioProject[]
   
   @@index([status])
   @@index([projectId])
@@ -307,6 +320,11 @@ model PortfolioProject {
   
   userId      String
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Linking a project to an Upepo team lets the record show the member's
+  // check-ins and the mentor/organisation endorsements for that team.
+  teamId      String?
+  team        Team?    @relation(fields: [teamId], references: [id], onDelete: SetNull)
   
   title       String
   description String
@@ -477,3 +495,67 @@ model Subscription {
   createdAt    DateTime @default(now())
 }
 // --- End Upepo Teams Additions ---
+
+// --- Verified records, demo days and notifications ---
+
+// A mentor signs off a member's work on a team, or the organisation behind a
+// brief gives feedback on the team (subjectId null = the whole team).
+model Endorsement {
+  id         String   @id @default(cuid())
+  kind       String   // "mentor" | "organisation"
+  teamId     String
+  team       Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  authorId   String
+  author     User     @relation("EndorsementAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  subjectId  String?
+  subject    User?    @relation("EndorsementSubject", fields: [subjectId], references: [id], onDelete: Cascade)
+  role       String?  // the role the mentor confirms, e.g. "Backend lead"
+  statement  String
+  createdAt  DateTime @default(now())
+
+  @@unique([teamId, authorId, subjectId])
+  @@index([subjectId])
+  @@index([teamId])
+}
+
+model DemoDay {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  startsAt    DateTime
+  streamUrl   String?
+  createdAt   DateTime @default(now())
+  entries     DemoDayEntry[]
+
+  @@index([startsAt])
+}
+
+model DemoDayEntry {
+  id         String   @id @default(cuid())
+  demoDayId  String
+  demoDay    DemoDay  @relation(fields: [demoDayId], references: [id], onDelete: Cascade)
+  teamId     String
+  team       Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  summary    String
+  demoUrl    String?
+  videoUrl   String?
+  createdAt  DateTime @default(now())
+
+  @@unique([demoDayId, teamId])
+}
+
+// In-app notifications. dedupeKey stops a reminder being sent twice.
+model Notification {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind       String
+  title      String
+  body       String?
+  url        String?
+  dedupeKey  String?   @unique
+  readAt     DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId, readAt])
+}

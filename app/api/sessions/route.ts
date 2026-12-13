@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { handler, parseBody, requireUser, badRequest, forbidden, notFound, ApiError } from "@/lib/api";
 import { sessionCreateSchema } from "@/lib/validation";
 import { findOverlappingSession, sessionInclude } from "@/lib/sessions";
+import { notify } from "@/lib/notify";
 
 export const dynamic = "force-dynamic";
 
@@ -79,6 +80,12 @@ export const POST = handler(async (req: Request) => {
       status: "requested",
     },
     include: sessionInclude,
+  });
+  await notify(data.mentorId, {
+    kind: "session",
+    title: `${user.name ?? "Your mentee"} requested a session: ${data.topic}`,
+    url: "/mentorship/my-mentors",
+    whatsapp: true,
   });
   return NextResponse.json({ session }, { status: 201 });
 });

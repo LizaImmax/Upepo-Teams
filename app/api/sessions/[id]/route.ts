@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { handler, parseBody, requireUser, notFound, forbidden, ApiError } from "@/lib/api";
 import { sessionUpdateSchema } from "@/lib/validation";
 import { findOverlappingSession, sessionInclude } from "@/lib/sessions";
+import { notify } from "@/lib/notify";
 
 type Ctx = { params: { id: string } };
 
@@ -64,5 +65,21 @@ export const PATCH = handler(async (req: Request, { params }: Ctx) => {
   }
 
   const session = await prisma.mentorSession.update({ where: { id: s.id }, data, include: sessionInclude });
+
+  const other = isMentor ? s.menteeId : s.mentorId;
+  const titles: Record<string, string> = {
+    scheduled: `Session confirmed: ${s.topic ?? "mentor session"}`,
+    declined: `Your session request was declined: ${s.topic ?? "mentor session"}`,
+    cancelled: `Session cancelled: ${s.topic ?? "mentor session"}`,
+  };
+  if (other && data.status && titles[data.status]) {
+    await notify(other, {
+      kind: "session",
+      title: titles[data.status]!,
+      body: data.status === "cancelled" ? `${user.name ?? "The other person"} cancelled it.` : undefined,
+      url: "/mentorship/my-mentors",
+      whatsapp: true,
+    });
+  }
   return NextResponse.json({ session });
 });

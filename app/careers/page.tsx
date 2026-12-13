@@ -8,7 +8,7 @@ export default function CareersPage() {
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white py-20 px-4 sm:px-6 lg:px-8">
       <div className="max-w-2xl mx-auto text-center">
         <div className="flex flex-col items-center mb-8">
-          <Image src="/logo.png" alt="Upepo Teams Logo" width={56} height={56} className="mb-2" />
+          <Image src="/logo-96.png" alt="Upepo Teams Logo" width={56} height={56} className="mb-2" />
           <span className="text-2xl font-bold text-upepo-blue tracking-tight">Upepo Teams Careers</span>
         </div>
         <h1 className="text-4xl md:text-5xl font-bold text-slate-900 mb-4">Grow With Us</h1>

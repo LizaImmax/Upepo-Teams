@@ -89,7 +89,11 @@ const config = {
       },
     },
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [
+    require("tailwindcss-animate"),
+    // `lite:` styles apply in low-data mode (html.lite), see app/layout.tsx.
+    ({ addVariant }: { addVariant: (name: string, def: string) => void }) => addVariant("lite", ".lite &"),
+  ],
 } satisfies Config
 
 export default config

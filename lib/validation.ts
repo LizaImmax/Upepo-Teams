@@ -59,6 +59,7 @@ export const portfolioCreateSchema = z.object({
   techStack: stringList.optional(),
   skills: stringList.optional(),
   isPublic: z.boolean().optional(),
+  teamId: z.string().min(1).nullish().or(z.literal("").transform(() => null)),
 });
 export const portfolioUpdateSchema = portfolioCreateSchema.partial();
 
