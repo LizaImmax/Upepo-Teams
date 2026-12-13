@@ -12,8 +12,10 @@ export async function GET() {
   let database = "ok";
   try {
     await prisma.$queryRaw`SELECT 1`;
-  } catch {
+  } catch (err) {
     database = "unreachable";
+    // Shows in the host's logs (Vercel: Logs; Cloudflare: Observability), never in the response.
+    console.error("health: database check failed:", err instanceof Error ? err.message : err);
   }
   const healthy = database === "ok";
   return NextResponse.json(
