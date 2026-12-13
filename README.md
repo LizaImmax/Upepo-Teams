@@ -258,9 +258,7 @@ GOOGLE_CLIENT_SECRET=""
 
 ## 🚀 Deployment
 
-Production is moving to **Cloudflare Workers**. See [PRODUCTION_CHECKLIST.md](./PRODUCTION_CHECKLIST.md) for hosting, domain, security and launch tasks.
-
-### Vercel (current)
+### Vercel (Recommended)
 
 1. Push your code to GitHub
 2. Import project in Vercel
