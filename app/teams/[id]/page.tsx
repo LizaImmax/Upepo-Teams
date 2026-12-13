@@ -15,6 +15,8 @@ import { skillGaps } from "@/lib/matching";
 import { canMentorEndorse, canOrgEndorse, teamMentorIds } from "@/lib/endorsements";
 import { HealthPanel } from "@/components/teams/HealthPanel";
 import { MentorSignOff, OrgFeedback, DemoDaySignup } from "@/components/teams/Endorse";
+import { SummaryCard } from "@/components/teams/SummaryCard";
+import { summariesEnabled } from "@/lib/summary";
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +51,7 @@ export default async function TeamDetailPage({ params }: { params: { id: string 
         include: { author: { select: { id: true, name: true, headline: true } }, subject: { select: { id: true, name: true } } },
       },
       demoDayEntries: { include: { demoDay: { select: { id: true, title: true, startsAt: true } } } },
+      summaries: { orderBy: { createdAt: "desc" }, take: 1 },
       _count: { select: { applications: { where: { status: "pending" } } } },
     },
   });
@@ -79,6 +82,18 @@ export default async function TeamDetailPage({ params }: { params: { id: string 
     checkIns: team.checkIns.filter((c) => c.createdAt.getTime() > Date.now() - 21 * 864e5),
   });
   const gaps = skillGaps(team);
+
+  // AI summary of check-ins: mentors and admins generate, the team can read it.
+  const latestSummary = team.summaries[0];
+  const canGenerateSummary = (isTeamMentor || user?.role === "ADMIN") && team.aiSummaries && summariesEnabled();
+  const summaryNote = !team.aiSummaries
+    ? isManager
+      ? "Turn on AI summaries in Edit to let your mentors get a short summary of recent check-ins."
+      : "The team lead hasn't turned on AI summaries."
+    : !summariesEnabled()
+      ? "AI summaries aren't set up on this site yet."
+      : "No summary yet.";
+  const showSummary = canSeeHealth && team.status === "ACTIVE" && (latestSummary || isTeamMentor || isManager || user?.role === "ADMIN");
 
   const mentorSignOffs = team.endorsements.filter((e) => e.kind === "mentor");
   const orgFeedback = team.endorsements.filter((e) => e.kind === "organisation");
@@ -192,6 +207,17 @@ export default async function TeamDetailPage({ params }: { params: { id: string 
             <Card className="p-6">
               <h2 className="text-lg font-semibold text-slate-900 mb-3">Team charter</h2>
               <blockquote className="border-l-4 border-accentPurple pl-4 text-slate-700 italic whitespace-pre-line">{team.charter}</blockquote>
+            </Card>
+          )}
+
+          {showSummary && (
+            <Card className="p-6">
+              <SummaryCard
+                teamId={team.id}
+                canGenerate={canGenerateSummary}
+                note={summaryNote}
+                latest={latestSummary ? { text: latestSummary.text, createdAt: latestSummary.createdAt.toISOString(), checkIns: latestSummary.checkIns } : undefined}
+              />
             </Card>
           )}
 

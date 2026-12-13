@@ -175,6 +175,9 @@ model Team {
   // Requirements
   requiredSkills String[]
   preferredTimezone String?
+
+  // Team leads opt in before check-ins are sent to Claude for summaries.
+  aiSummaries Boolean     @default(false)
   
   projectId   String?
   project     Project?    @relation(fields: [projectId], references: [id])
@@ -195,6 +198,7 @@ model Team {
   endorsements    Endorsement[]
   demoDayEntries  DemoDayEntry[]
   portfolioProjects PortfolioProject[]
+  summaries       TeamSummary[]
   
   @@index([status])
   @@index([projectId])
@@ -558,4 +562,16 @@ model Notification {
   createdAt  DateTime  @default(now())
 
   @@index([userId, readAt])
+}
+
+// AI summary of a team's recent check-ins, for its mentors.
+model TeamSummary {
+  id         String   @id @default(cuid())
+  teamId     String
+  team       Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  text       String
+  checkIns   Int      // how many check-ins it covered
+  createdAt  DateTime @default(now())
+
+  @@index([teamId, createdAt])
 }

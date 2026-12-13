@@ -1,4 +1,4 @@
--- Upepo Teams: verified records, team health, demo days, notifications and WhatsApp.
+-- Upepo Teams: verified records, team health, demo days, notifications, WhatsApp and AI summaries.
 -- Run after supabase-migration-2-booking.sql. Paste into the Supabase SQL editor once
 -- (or run `npm run db:push` instead). Generated with prisma migrate diff.
 
@@ -6,6 +6,9 @@
 ALTER TABLE "User" ADD COLUMN     "handle" TEXT,
 ADD COLUMN     "phone" TEXT,
 ADD COLUMN     "whatsappOptIn" BOOLEAN NOT NULL DEFAULT false;
+
+-- AlterTable
+ALTER TABLE "Team" ADD COLUMN     "aiSummaries" BOOLEAN NOT NULL DEFAULT false;
 
 -- AlterTable
 ALTER TABLE "PortfolioProject" ADD COLUMN     "teamId" TEXT;
@@ -64,6 +67,17 @@ CREATE TABLE "Notification" (
     CONSTRAINT "Notification_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateTable
+CREATE TABLE "TeamSummary" (
+    "id" TEXT NOT NULL,
+    "teamId" TEXT NOT NULL,
+    "text" TEXT NOT NULL,
+    "checkIns" INTEGER NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "TeamSummary_pkey" PRIMARY KEY ("id")
+);
+
 -- CreateIndex
 CREATE INDEX "Endorsement_subjectId_idx" ON "Endorsement"("subjectId");
 
@@ -84,6 +98,9 @@ CREATE UNIQUE INDEX "Notification_dedupeKey_key" ON "Notification"("dedupeKey");
 
 -- CreateIndex
 CREATE INDEX "Notification_userId_readAt_idx" ON "Notification"("userId", "readAt");
+
+-- CreateIndex
+CREATE INDEX "TeamSummary_teamId_createdAt_idx" ON "TeamSummary"("teamId", "createdAt");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "User_handle_key" ON "User"("handle");
@@ -112,11 +129,15 @@ ALTER TABLE "DemoDayEntry" ADD CONSTRAINT "DemoDayEntry_teamId_fkey" FOREIGN KEY
 -- AddForeignKey
 ALTER TABLE "Notification" ADD CONSTRAINT "Notification_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
+-- AddForeignKey
+ALTER TABLE "TeamSummary" ADD CONSTRAINT "TeamSummary_teamId_fkey" FOREIGN KEY ("teamId") REFERENCES "Team"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
 
 -- The app connects as the database owner, which bypasses Row Level Security.
 -- Turning RLS on with no policies stops Supabase's public Data API from reading
--- these tables (phone numbers and notifications are personal data).
+-- these tables (phone numbers, notifications and summaries are personal data).
 ALTER TABLE "Endorsement" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "DemoDay" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "DemoDayEntry" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "Notification" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "TeamSummary" ENABLE ROW LEVEL SECURITY;

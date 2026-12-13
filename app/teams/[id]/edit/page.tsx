@@ -28,6 +28,7 @@ export default async function EditTeamPage({ params }: { params: { id: string } 
           preferredTimezone: team.preferredTimezone ?? "",
           projectId: team.projectId ?? "",
           status: team.status,
+          aiSummaries: team.aiSummaries,
         }}
       />
     </PageShell>

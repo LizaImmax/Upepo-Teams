@@ -29,6 +29,9 @@ Break the "Certification Cliff" - where people have certificates but no real-wor
 - **Balanced team suggestions.** Members see teams that are missing their skills; leads see which gap
   each applicant fills.
 - **Low-data mode.** Hides photos and animations; on automatically when the browser asks to save data.
+- **AI check-in summaries for mentors.** A team's mentors can get a short Claude-written summary of the
+  last two weeks of check-ins. Off until the team lead turns it on for their team, and until
+  `ANTHROPIC_API_KEY` is set.
 
 ### ✅ Fully Implemented
 
@@ -276,6 +279,7 @@ WHATSAPP_PHONE_NUMBER_ID=""
 WHATSAPP_VERIFY_TOKEN=""    # for the webhook at /api/whatsapp/webhook
 WHATSAPP_APP_SECRET=""      # checks that webhook calls really come from Meta
 WHATSAPP_TEMPLATE=""        # approved template with one {{1}} variable
+ANTHROPIC_API_KEY=""        # AI check-in summaries (teams must also opt in)
 ```
 
 > ⚠️ `NEXTAUTH_SECRET` is **required in production**. Without it every `/api/auth/*` route returns 500,
