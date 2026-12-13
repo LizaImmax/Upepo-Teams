@@ -10,22 +10,19 @@
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "observability": { "enabled": true },
 
-  // Connection pooling to Supabase. Create it with:
+  // Database. Until Hyperdrive is set up, the Worker connects directly using the
+  // DATABASE_URL secret (npx wrangler secret put DATABASE_URL, Supabase pooler URL).
+  // For connection pooling, create a Hyperdrive config:
   //   npx wrangler hyperdrive create upepo-teams-db --connection-string="<Supabase direct connection string>"
-  // then paste the id below. localConnectionString is used by `wrangler dev`.
-  "hyperdrive": [
-    {
-      "binding": "HYPERDRIVE",
-      "id": "REPLACE_WITH_HYPERDRIVE_ID",
-      "localConnectionString": "postgresql://postgres@localhost:5432/upepo"
-    }
-  ],
+  // and add this block with its id (an invalid id makes every deploy fail):
+  //   "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<id>", "localConnectionString": "postgresql://user:password@localhost:5432/upepo" }],
 
   // Hourly reminders and team-health alerts (worker.ts calls /api/cron/reminders).
   "triggers": { "crons": ["0 * * * *"] },
 
   "vars": {
-    "NEXTAUTH_URL": "https://teams.example.com",
+    // Change to https://teams.<domain> when the custom domain is added.
+    "NEXTAUTH_URL": "https://upepo-teams.immaxliza.workers.dev",
     // Cloudflare sets this header and clients can't fake it.
     "CLIENT_IP_HEADER": "cf-connecting-ip",
     "CHECKIN_REMINDER_DAY": "5"

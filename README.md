@@ -337,17 +337,21 @@ The app also runs on Cloudflare Workers through [OpenNext](https://opennext.js.o
 Use the **Workers Paid** plan: the free plan allows 10 ms of CPU per request, too little for
 server-rendered pages with Prisma. (The compressed bundle is about 2.4 MB.)
 
-1. Create a Hyperdrive config pointing at your Postgres (Supabase: use the direct or session-pooler
-   connection string, port 5432):
+1. Database: set the Supabase connection string as a secret, `npx wrangler secret put DATABASE_URL`.
+   For connection pooling (recommended once there's traffic), create a Hyperdrive config instead
+   (Supabase: direct or session-pooler string, port 5432) and add the `hyperdrive` block shown in
+   `wrangler.jsonc` with its id:
    ```bash
    npx wrangler hyperdrive create upepo-db --connection-string="postgresql://..."
    ```
-   Put the id it prints in `wrangler.jsonc` in place of `REPLACE_WITH_HYPERDRIVE_ID`.
-2. Set `NEXTAUTH_URL` in `wrangler.jsonc` to your domain, and add the domain as a Custom Domain
+   Don't leave a placeholder id in `wrangler.jsonc`: Cloudflare rejects the whole deploy.
+2. `NEXTAUTH_URL` in `wrangler.jsonc` is the workers.dev address; change it to your domain and add the domain as a Custom Domain
    for the Worker in the Cloudflare dashboard (or a `routes` entry in `wrangler.jsonc`).
 3. Add secrets (each one with `npx wrangler secret put NAME`; the list is in `.dev.vars.example`).
    At least `NEXTAUTH_SECRET` and `CRON_SECRET`.
 4. Build and deploy. `NEXT_PUBLIC_TURNSTILE_SITE_KEY` must be in the build environment.
+   With Workers Builds (Cloudflare connected to GitHub), set the build command to
+   `npm run cf:build` and the deploy command to `npx wrangler deploy`.
    ```bash
    npm run cf:build
    npm run cf:deploy
@@ -358,8 +362,10 @@ The hourly Cron Trigger in `wrangler.jsonc` calls the reminders job; `worker.ts`
 The app's rate limiter keeps counts in memory, and on Workers each instance has its own memory, so
 also add a Cloudflare **Rate limiting rule** (Security, WAF) on `/api/auth/*` and `/api/signup`.
 
-To try the Workers build locally, copy `.dev.vars.example` to `.dev.vars`, then (Hyperdrive needs a
-password in the local connection string):
+To try the Workers build locally, add the `hyperdrive` block, copy `.dev.vars.example` to
+`.dev.vars`, then run the command below. (Local Workers can't open connections to private addresses
+such as 127.0.0.1 directly, so locally the database has to go through Hyperdrive, which needs a
+password in the connection string.)
 
 ```bash
 CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE="postgresql://user:password@127.0.0.1:5432/upepo" npm run cf:preview
