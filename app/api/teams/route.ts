@@ -1,101 +1,64 @@
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { handler, parseBody, requireUser, notFound } from "@/lib/api";
+import { teamCreateSchema } from "@/lib/validation";
 
-// GET /api/teams - List all teams
-export async function GET(request: NextRequest) {
-  try {
-    // TODO: Once database connected, fetch from Prisma
-    // const teams = await prisma.team.findMany({
-    //   include: {
-    //     creator: { select: { id: true, name: true, email: true } },
-    //     members: { include: { user: true } },
-    //   },
-    // });
+export const dynamic = "force-dynamic";
 
-    // Placeholder response
-    return NextResponse.json(
-      {
-        teams: [],
-        message: "Teams list will be populated once database is connected",
-      },
-      { status: 200 }
-    );
-  } catch (error) {
-    console.error("Error fetching teams:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch teams" },
-      { status: 500 }
-    );
+// GET /api/teams?q=&status= - List teams
+export const GET = handler(async (req: Request) => {
+  const { searchParams } = new URL(req.url);
+  const q = searchParams.get("q")?.trim();
+  const status = searchParams.get("status")?.toUpperCase();
+
+  const teams = await prisma.team.findMany({
+    where: {
+      status: status && ["FORMING", "ACTIVE", "COMPLETED", "ARCHIVED"].includes(status)
+        ? (status as "FORMING")
+        : { not: "ARCHIVED" },
+      ...(q && {
+        OR: [
+          { name: { contains: q, mode: "insensitive" } },
+          { description: { contains: q, mode: "insensitive" } },
+          { requiredSkills: { has: q } },
+        ],
+      }),
+    },
+    include: {
+      creator: { select: { id: true, name: true } },
+      project: { select: { id: true, title: true, type: true, difficulty: true } },
+      _count: { select: { members: { where: { status: "ACTIVE" } } } },
+    },
+    orderBy: { createdAt: "desc" },
+    take: 100,
+  });
+
+  return NextResponse.json({ teams });
+});
+
+// POST /api/teams - Create a team; the creator becomes its Team Lead
+export const POST = handler(async (req: Request) => {
+  const user = await requireUser();
+  const data = await parseBody(req, teamCreateSchema);
+
+  if (data.projectId) {
+    const project = await prisma.project.findUnique({ where: { id: data.projectId }, select: { isActive: true } });
+    if (!project?.isActive) throw notFound("Project");
   }
-}
 
-// POST /api/teams - Create new team
-export async function POST(request: NextRequest) {
-  try {
-    const session = await getServerSession(authOptions);
+  const team = await prisma.team.create({
+    data: {
+      name: data.name,
+      description: data.description,
+      charter: data.charter ?? null,
+      maxMembers: data.maxMembers,
+      requiredSkills: data.requiredSkills ?? [],
+      preferredTimezone: data.preferredTimezone ?? null,
+      projectId: data.projectId ?? null,
+      creatorId: user.id,
+      members: { create: { userId: user.id, role: "Team Lead", status: "ACTIVE" } },
+    },
+  });
 
-    if (!session || !session.user?.email) {
-      return NextResponse.json(
-        { error: "Unauthorized - please sign in" },
-        { status: 401 }
-      );
-    }
-
-    const body = await request.json();
-    const { name, description, maxMembers } = body;
-
-    // Validation
-    if (!name || !description) {
-      return NextResponse.json(
-        { error: "Missing required fields: name, description" },
-        { status: 400 }
-      );
-    }
-
-    if (name.trim().length < 3) {
-      return NextResponse.json(
-        { error: "Team name must be at least 3 characters" },
-        { status: 400 }
-      );
-    }
-
-    if (description.trim().length < 10) {
-      return NextResponse.json(
-        { error: "Team description must be at least 10 characters" },
-        { status: 400 }
-      );
-    }
-
-    // TODO: Once database connected, create team in Prisma
-    // const team = await prisma.team.create({
-    //   data: {
-    //     name,
-    //     description,
-    //     maxMembers: maxMembers || 6,
-    //     creatorId: user.id,
-    //     members: {
-    //       create: {
-    //         userId: user.id,
-    //         role: "LEADER",
-    //       },
-    //     },
-    //   },
-    //   include: { members: true },
-    // });
-
-    return NextResponse.json(
-      {
-        message: "Team creation endpoint ready for database integration",
-        placeholder: true,
-      },
-      { status: 201 }
-    );
-  } catch (error) {
-    console.error("Error creating team:", error);
-    return NextResponse.json(
-      { error: "Failed to create team" },
-      { status: 500 }
-    );
-  }
-}
+  return NextResponse.json({ team }, { status: 201 });
+});

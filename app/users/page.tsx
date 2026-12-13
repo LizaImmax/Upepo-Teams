@@ -1,144 +1,55 @@
-'use client';
+import { Users, MapPin, Briefcase } from "lucide-react";
+import { prisma } from "@/lib/prisma";
+import { requirePageUser } from "@/lib/session";
+import { PageShell } from "@/components/PageShell";
+import { SearchBar } from "@/components/SearchBar";
+import { Avatar } from "@/components/ui/Avatar";
+import { EmptyState } from "@/components/ui/EmptyState";
+import type { Prisma } from "@prisma/client";
 
-import { useState, useEffect } from 'react';
-import { useSession } from 'next-auth/react';
-import Link from 'next/link';
-import { Users, Search, Mail, Calendar } from 'lucide-react';
+export const dynamic = "force-dynamic";
 
-interface User {
-  id: string;
-  name: string;
-  email: string;
-  createdAt: string;
-  image?: string;
-}
-
-export default function UsersPage() {
-  const { data: session } = useSession();
-  const [users, setUsers] = useState<User[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
-
-  useEffect(() => {
-    // Placeholder for fetching users from API
-    // Once database is connected, fetch real user data
-    // fetchUsers();
-    setLoading(false);
-  }, []);
-
-  const filteredUsers = users.filter(
-    (user) =>
-      user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      user.email.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+// Community directory. Emails are intentionally not shown: members contact each other through teams.
+export default async function UsersPage({ searchParams }: { searchParams: { q?: string } }) {
+  await requirePageUser("/users");
+  const q = searchParams.q?.trim();
+  const where: Prisma.UserWhereInput = q
+    ? { OR: [{ name: { contains: q, mode: "insensitive" } }, { headline: { contains: q, mode: "insensitive" } }, { skills: { hasSome: [q, q.toLowerCase(), q[0]!.toUpperCase() + q.slice(1)] } }] }
+    : {};
+  const users = await prisma.user.findMany({
+    where,
+    select: { id: true, name: true, image: true, headline: true, location: true, skills: true, lookingForJob: true },
+    orderBy: { createdAt: "desc" },
+    take: 60,
+  });
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-slate-50 to-white">
-      <div className="container mx-auto px-4 py-8">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-4xl font-bold text-darkGray mb-2">Users</h1>
-          <p className="text-gray-600">Browse and connect with members of the Upepo Teams community</p>
-        </div>
-
-        {/* Search Bar */}
-        <div className="mb-8 bg-white rounded-lg shadow-md border border-gray-200 p-4">
-          <div className="flex items-center">
-            <Search className="w-5 h-5 text-gray-400 mr-3" />
-            <input
-              type="text"
-              placeholder="Search users by name or email..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="flex-1 outline-none text-gray-700"
-            />
-          </div>
-        </div>
-
-        {/* Users Count */}
-        {!loading && (
-          <div className="mb-6">
-            <p className="text-gray-600">
-              Showing <span className="font-semibold">{filteredUsers.length}</span> user{filteredUsers.length !== 1 ? 's' : ''}
-            </p>
-          </div>
-        )}
-
-        {/* Users List */}
-        {loading ? (
-          <div className="flex items-center justify-center py-12">
-            <p className="text-gray-600">Loading users...</p>
-          </div>
-        ) : filteredUsers.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-12">
-            <Users className="w-16 h-16 text-gray-300 mb-4" />
-            <p className="text-gray-600 text-lg">No users found</p>
-            <p className="text-gray-500 text-sm mt-2">
-              {searchTerm
-                ? 'Try adjusting your search criteria'
-                : 'Users will appear here once they join the platform'}
-            </p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredUsers.map((user) => (
-              <Link key={user.id} href={`/users/${user.id}`}>
-                <div className="bg-white rounded-lg shadow-md border border-gray-200 p-6 hover:shadow-lg hover:border-upepo-blue transition cursor-pointer h-full">
-                  {/* Avatar Placeholder */}
-                  <div className="w-16 h-16 rounded-full bg-gradient-to-br from-upepo-blue to-upepo-teal flex items-center justify-center mb-4">
-                    {user.image ? (
-                      <img src={user.image} alt={user.name} className="w-full h-full rounded-full object-cover" />
-                    ) : (
-                      <span className="text-white font-bold text-xl">
-                        {user.name
-                          .split(' ')
-                          .map((n) => n[0])
-                          .join('')
-                          .toUpperCase()}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* User Info */}
-                  <h3 className="text-lg font-bold text-darkGray mb-1">{user.name}</h3>
-
-                  {/* Email */}
-                  <div className="flex items-center text-gray-600 text-sm mb-3">
-                    <Mail className="w-4 h-4 mr-2" />
-                    <span className="truncate">{user.email}</span>
-                  </div>
-
-                  {/* Joined Date */}
-                  <div className="flex items-center text-gray-500 text-sm">
-                    <Calendar className="w-4 h-4 mr-2" />
-                    <span>Joined {new Date(user.createdAt).toLocaleDateString()}</span>
-                  </div>
-
-                  {/* View Profile Button */}
-                  <button className="mt-4 w-full px-4 py-2 bg-upepo-blue text-white rounded-lg hover:bg-opacity-90 transition text-sm font-medium">
-                    View Profile
-                  </button>
+    <PageShell title="Community" subtitle="Builders, mentors and teams on Upepo.">
+      <SearchBar placeholder="Search by name, headline or skill" q={q} />
+      {users.length === 0 ? (
+        <EmptyState icon={Users} title="No one matches that search" />
+      ) : (
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {users.map((u) => (
+            <div key={u.id} className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+              <div className="flex items-center gap-3 mb-3">
+                <Avatar name={u.name ?? "Member"} image={u.image} />
+                <div className="min-w-0">
+                  <p className="font-semibold text-slate-900 truncate">{u.name ?? "Member"}</p>
+                  {u.headline && <p className="text-sm text-slate-500 truncate">{u.headline}</p>}
                 </div>
-              </Link>
-            ))}
-          </div>
-        )}
-
-        {/* Info Banner */}
-        <div className="mt-8 bg-orange-50 border border-orange-200 rounded-lg p-6">
-          <p className="text-darkGray font-semibold mb-2">User Directory Features</p>
-          <p className="text-gray-700 mb-3">
-            Once connected to the database, the users page will display real user profiles with the ability to:
-          </p>
-          <ul className="text-gray-700 space-y-1">
-            <li>• View detailed user profiles and portfolios</li>
-            <li>• See user skills and expertise areas</li>
-            <li>• Check team memberships and projects</li>
-            <li>• Send connection requests or messages</li>
-            <li>• Filter users by skills, location, and interests</li>
-          </ul>
+              </div>
+              <div className="flex flex-wrap gap-3 text-xs text-slate-500 mb-3">
+                {u.location && <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{u.location}</span>}
+                {u.lookingForJob && <span className="flex items-center gap-1 text-green-700"><Briefcase className="w-3 h-3" />Open to work</span>}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {u.skills.slice(0, 6).map((s) => <span key={s} className="px-2 py-0.5 bg-slate-100 text-slate-700 rounded text-xs">{s}</span>)}
+              </div>
+            </div>
+          ))}
         </div>
-      </div>
-    </main>
+      )}
+    </PageShell>
   );
 }

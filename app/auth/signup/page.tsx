@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { signIn } from "next-auth/react";
+import { useEffect, useState } from "react";
+import { getProviders, signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { Github, Mail, CheckCircle2 } from "lucide-react";
 
@@ -17,6 +17,14 @@ export default function SignUpPage() {
   });
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [oauth, setOauth] = useState({ github: false, google: false });
+
+  // Only show OAuth buttons for providers configured on the server.
+  useEffect(() => {
+    getProviders()
+      .then((p) => setOauth({ github: Boolean(p?.github), google: Boolean(p?.google) }))
+      .catch(() => {});
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,7 +61,7 @@ export default function SignUpPage() {
 
       if (!response.ok) {
         const data = await response.json();
-        setError(data.message || "Sign up failed");
+        setError(data.error || data.message || "Sign up failed");
         return;
       }
 
@@ -93,17 +101,6 @@ export default function SignUpPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
-      {/* Navigation */}
-      <nav className="border-b bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <Link href="/" className="flex items-center gap-2">
-              <img src="/logo.png" alt="Upepo Teams Logo" className="w-10 h-10 object-contain" />
-              <span className="text-xl font-bold text-slate-900">Upepo Teams</span>
-            </Link>
-          </div>
-        </div>
-      </nav>
 
       {/* Main Content */}
       <div className="flex-1 px-4 py-12">
@@ -177,7 +174,9 @@ export default function SignUpPage() {
                 </div>
 
                 {/* OAuth Buttons */}
+                {(oauth.github || oauth.google) && (
                 <div className="space-y-3 mb-6">
+                  {oauth.github && (
                   <button
                     type="button"
                     onClick={() => handleOAuthSignUp("github")}
@@ -187,6 +186,8 @@ export default function SignUpPage() {
                     <Github className="w-5 h-5" />
                     Continue with GitHub
                   </button>
+                  )}
+                  {oauth.google && (
                   <button
                     type="button"
                     onClick={() => handleOAuthSignUp("google")}
@@ -196,7 +197,9 @@ export default function SignUpPage() {
                     <Mail className="w-5 h-5" />
                     Continue with Google
                   </button>
+                  )}
                 </div>
+                )}
 
                 {error && (
                   <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm">
@@ -204,6 +207,7 @@ export default function SignUpPage() {
                   </div>
                 )}
 
+                {(oauth.github || oauth.google) && (
                 <div className="relative mb-6">
                   <div className="absolute inset-0 flex items-center">
                     <div className="w-full border-t border-slate-300"></div>
@@ -212,6 +216,7 @@ export default function SignUpPage() {
                     <span className="px-4 bg-white text-slate-500">Or sign up with email</span>
                   </div>
                 </div>
+                )}
 
                 {/* Email Form */}
                 <form onSubmit={handleSubmit} className="space-y-4">

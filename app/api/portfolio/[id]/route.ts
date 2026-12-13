@@ -1,102 +1,38 @@
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { handler, parseBody, requireUser, getOptionalUser, notFound } from "@/lib/api";
+import { portfolioUpdateSchema } from "@/lib/validation";
 
-// GET /api/portfolio/[id] - Get portfolio item details
-export async function GET(
-  request: NextRequest,
-  { params }: { params: { id: string } }
-) {
-  try {
-    const { id } = params;
+type Ctx = { params: { id: string } };
 
-    // TODO: Once database connected, fetch from Prisma
-    // const item = await prisma.portfolioItem.findUnique({
-    //   where: { id },
-    // });
-
-    return NextResponse.json(
-      { message: "Portfolio item details endpoint ready for database integration" },
-      { status: 200 }
-    );
-  } catch (error) {
-    console.error("Error fetching portfolio item:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch portfolio item" },
-      { status: 500 }
-    );
-  }
+async function ownItem(id: string, userId: string) {
+  const item = await prisma.portfolioProject.findUnique({ where: { id } });
+  // 404 (not 403) so we don't reveal other people's private items exist.
+  if (!item || item.userId !== userId) throw notFound("Portfolio item");
+  return item;
 }
 
-// PUT /api/portfolio/[id] - Update portfolio item
-export async function PUT(
-  request: NextRequest,
-  { params }: { params: { id: string } }
-) {
-  try {
-    const session = await getServerSession(authOptions);
+export const GET = handler(async (_req: Request, { params }: Ctx) => {
+  const viewer = await getOptionalUser();
+  const item = await prisma.portfolioProject.findUnique({ where: { id: params.id } });
+  if (!item || (!item.isPublic && item.userId !== viewer?.id)) throw notFound("Portfolio item");
+  return NextResponse.json({ item });
+});
 
-    if (!session || !session.user?.email) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 401 }
-      );
-    }
+export const PUT = handler(async (req: Request, { params }: Ctx) => {
+  const user = await requireUser();
+  await ownItem(params.id, user.id);
+  const { imageUrl, ...data } = await parseBody(req, portfolioUpdateSchema);
+  const item = await prisma.portfolioProject.update({
+    where: { id: params.id },
+    data: { ...data, ...(imageUrl !== undefined && { images: imageUrl ? [imageUrl] : [] }) },
+  });
+  return NextResponse.json({ item });
+});
 
-    const { id } = params;
-    const body = await request.json();
-    const { title, description, type, url, imageUrl, skills } = body;
-
-    // TODO: Update portfolio item in database
-    // const item = await prisma.portfolioItem.update({
-    //   where: { id },
-    //   data: { title, description, type, url, imageUrl, skills },
-    // });
-
-    return NextResponse.json(
-      { message: "Portfolio item updated successfully" },
-      { status: 200 }
-    );
-  } catch (error) {
-    console.error("Error updating portfolio item:", error);
-    return NextResponse.json(
-      { error: "Failed to update portfolio item" },
-      { status: 500 }
-    );
-  }
-}
-
-// DELETE /api/portfolio/[id] - Delete portfolio item
-export async function DELETE(
-  request: NextRequest,
-  { params }: { params: { id: string } }
-) {
-  try {
-    const session = await getServerSession(authOptions);
-
-    if (!session || !session.user?.email) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 401 }
-      );
-    }
-
-    const { id } = params;
-
-    // TODO: Delete portfolio item from database
-    // await prisma.portfolioItem.delete({
-    //   where: { id },
-    // });
-
-    return NextResponse.json(
-      { message: "Portfolio item deleted successfully" },
-      { status: 200 }
-    );
-  } catch (error) {
-    console.error("Error deleting portfolio item:", error);
-    return NextResponse.json(
-      { error: "Failed to delete portfolio item" },
-      { status: 500 }
-    );
-  }
-}
+export const DELETE = handler(async (_req: Request, { params }: Ctx) => {
+  const user = await requireUser();
+  await ownItem(params.id, user.id);
+  await prisma.portfolioProject.delete({ where: { id: params.id } });
+  return NextResponse.json({ message: "Portfolio item deleted" });
+});

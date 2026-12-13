@@ -60,12 +60,14 @@ enum MembershipStatus {
 model User {
   id            String    @id @default(cuid())
   email         String    @unique
+  emailVerified DateTime?
   name          String?
   image         String?
   password      String?   // For email/password auth (optional for OAuth users)
   role          UserRole  @default(MEMBER)
   tier          UserTier  @default(FREE)
   bio           String?
+  headline      String?   // e.g. "Senior Cloud Engineer" (shown on mentor cards)
   location      String?
   linkedIn      String?
   github        String?
@@ -105,8 +107,50 @@ model User {
   projectMembers    ProjectMember[]
   subscriptions     Subscription[]
   portfolios        Portfolio[]
+  accounts          Account[]
+  sessions          Session[]
+  teamCheckIns      TeamCheckIn[] @relation("CheckInAuthor")
   
   @@index([email])
+}
+
+// --- NextAuth (Prisma adapter) models, required for GitHub/Google sign-in ---
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
 }
 
 model Team {
@@ -137,6 +181,7 @@ model Team {
   checkIns        TeamCheckIn[]
   portfolios      Portfolio[]
   invites         TeamInvite[]
+  applications    TeamApplication[]
   
   @@index([status])
   @@index([projectId])
@@ -166,6 +211,7 @@ model TeamApplication {
   id          String   @id @default(cuid())
   
   teamId      String
+  team        Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
   userId      String
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   
@@ -227,20 +273,24 @@ model MentorSession {
   id          String   @id @default(cuid())
   
   mentorId    String
-  mentor      User     @relation("MentorSessions", fields: [mentorId], references: [id])
+  mentor      User     @relation("MentorSessions", fields: [mentorId], references: [id], onDelete: Cascade)
   
   menteeId    String?
-  mentee      User?    @relation("MenteeSessions", fields: [menteeId], references: [id])
+  mentee      User?    @relation("MenteeSessions", fields: [menteeId], references: [id], onDelete: Cascade)
   
   teamId      String?
-  team        Team?    @relation(fields: [teamId], references: [id])
+  team        Team?    @relation(fields: [teamId], references: [id], onDelete: SetNull)
   
   scheduledAt DateTime
   duration    Int      @default(60) // minutes
   
   type        String   // "1-on-1", "team", "code-review"
-  status      String   @default("scheduled") // scheduled, completed, cancelled
+  // requested (mentee asked) -> scheduled (mentor confirmed) -> completed
+  // or declined (by mentor) / cancelled (by either side)
+  status      String   @default("requested")
   
+  topic       String?
+  meetingUrl  String?
   notes       String?
   feedback    String?
   
@@ -327,6 +377,11 @@ model TeamCheckIn {
   nextGoals    String
   blockers     String?
   healthStatus String   @default("green") // green, yellow, red
+  mentorSupport String?
+  teamDynamics  String?
+
+  authorId     String?
+  author       User?    @relation("CheckInAuthor", fields: [authorId], references: [id], onDelete: SetNull)
   
   createdAt   DateTime @default(now())
   
@@ -393,7 +448,8 @@ model Mentorship {
   mentor    User     @relation("MentorshipMentor", fields: [mentorId], references: [id], onDelete: Cascade)
   menteeId  String
   mentee    User     @relation("MentorshipMentee", fields: [menteeId], references: [id], onDelete: Cascade)
-  status    String   @default("requested") // requested, matched, completed
+  status    String   @default("requested") // requested, matched, declined, completed
+  message   String?
   createdAt DateTime @default(now())
 
   @@index([mentorId])

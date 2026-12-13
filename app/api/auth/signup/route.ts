@@ -1,66 +1,25 @@
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { handler, parseBody, ApiError } from "@/lib/api";
 
-export async function POST(req: NextRequest) {
-  try {
-    const { name, email, password } = await req.json();
+const signupSchema = z.object({
+  name: z.string().trim().min(2, "must be at least 2 characters").max(80),
+  email: z.string().trim().toLowerCase().email("must be a valid email"),
+  password: z.string().min(8, "must be at least 8 characters").max(200),
+});
 
-    // Validate input
-    if (!name || !email || !password) {
-      return NextResponse.json(
-        { message: "Missing required fields" },
-        { status: 400 }
-      );
-    }
+export const POST = handler(async (req: Request) => {
+  const { name, email, password } = await parseBody(req, signupSchema);
 
-    if (password.length < 8) {
-      return NextResponse.json(
-        { message: "Password must be at least 8 characters" },
-        { status: 400 }
-      );
-    }
+  const existing = await prisma.user.findUnique({ where: { email } });
+  if (existing) throw new ApiError(409, "An account with this email already exists");
 
-    // Check if user exists
-    const existingUser = await prisma.user.findUnique({
-      where: { email },
-    });
+  const user = await prisma.user.create({
+    data: { name, email, password: await bcrypt.hash(password, 10) },
+    select: { id: true, name: true, email: true },
+  });
 
-    if (existingUser) {
-      return NextResponse.json(
-        { message: "Email already in use" },
-        { status: 400 }
-      );
-    }
-
-    // Hash password
-    const hashedPassword = await bcrypt.hash(password, 10);
-
-    // Create user
-    const user = await prisma.user.create({
-      data: {
-        name,
-        email,
-        password: hashedPassword,
-      },
-    });
-
-    return NextResponse.json(
-      {
-        message: "User created successfully",
-        user: {
-          id: user.id,
-          name: user.name,
-          email: user.email,
-        },
-      },
-      { status: 201 }
-    );
-  } catch (error) {
-    console.error("Signup error:", error);
-    return NextResponse.json(
-      { message: "An error occurred during signup" },
-      { status: 500 }
-    );
-  }
-}
+  return NextResponse.json({ message: "Account created", user }, { status: 201 });
+});

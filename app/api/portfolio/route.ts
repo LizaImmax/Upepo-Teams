@@ -1,83 +1,36 @@
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { handler, parseBody, requireUser, getOptionalUser } from "@/lib/api";
+import { portfolioCreateSchema } from "@/lib/validation";
 
-// GET /api/portfolio - Get user's portfolio
-export async function GET(request: NextRequest) {
-  try {
-    const { searchParams } = new URL(request.url);
-    const userId = searchParams.get('userId');
+export const dynamic = "force-dynamic";
 
-    // TODO: Once database connected, fetch from Prisma
-    // const portfolio = await prisma.portfolio.findMany({
-    //   where: { userId },
-    //   include: { items: true },
-    // });
+// GET /api/portfolio?userId= - a user's portfolio projects (own: all; others: public only)
+export const GET = handler(async (req: Request) => {
+  const viewer = await getOptionalUser();
+  const userId = new URL(req.url).searchParams.get("userId") ?? viewer?.id;
+  if (!userId) return NextResponse.json({ portfolio: [] });
 
-    return NextResponse.json(
-      {
-        portfolio: [],
-        message: "Portfolio will be populated once database is connected",
-      },
-      { status: 200 }
-    );
-  } catch (error) {
-    console.error("Error fetching portfolio:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch portfolio" },
-      { status: 500 }
-    );
-  }
-}
+  const portfolio = await prisma.portfolioProject.findMany({
+    where: { userId, ...(viewer?.id !== userId && { isPublic: true }) },
+    orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
+  });
+  return NextResponse.json({ portfolio });
+});
 
-// POST /api/portfolio - Create portfolio item
-export async function POST(request: NextRequest) {
-  try {
-    const session = await getServerSession(authOptions);
+// POST /api/portfolio - add a case study to your portfolio
+export const POST = handler(async (req: Request) => {
+  const user = await requireUser();
+  const { imageUrl, ...data } = await parseBody(req, portfolioCreateSchema);
 
-    if (!session || !session.user?.email) {
-      return NextResponse.json(
-        { error: "Unauthorized - please sign in" },
-        { status: 401 }
-      );
-    }
-
-    const body = await request.json();
-    const { title, description, type, url, imageUrl, skills } = body;
-
-    // Validation
-    if (!title || !description || !type) {
-      return NextResponse.json(
-        { error: "Missing required fields: title, description, type" },
-        { status: 400 }
-      );
-    }
-
-    // TODO: Once database connected, create portfolio item in Prisma
-    // const item = await prisma.portfolioItem.create({
-    //   data: {
-    //     title,
-    //     description,
-    //     type,
-    //     url: url || null,
-    //     imageUrl: imageUrl || null,
-    //     skills: skills || [],
-    //     portfolioId: portfolio.id,
-    //   },
-    // });
-
-    return NextResponse.json(
-      {
-        message: "Portfolio item created successfully",
-        placeholder: true,
-      },
-      { status: 201 }
-    );
-  } catch (error) {
-    console.error("Error creating portfolio item:", error);
-    return NextResponse.json(
-      { error: "Failed to create portfolio item" },
-      { status: 500 }
-    );
-  }
-}
+  const item = await prisma.portfolioProject.create({
+    data: {
+      ...data,
+      techStack: data.techStack ?? [],
+      skills: data.skills ?? [],
+      images: imageUrl ? [imageUrl] : [],
+      userId: user.id,
+    },
+  });
+  return NextResponse.json({ item }, { status: 201 });
+});

@@ -40,30 +40,6 @@ const teamMembers = [
 export default function MeetTheTeamPage() {
   return (
     <div className="min-h-screen bg-softCream">
-      {/* Navigation */}
-      <nav className="border-b bg-white/80 backdrop-blur-sm sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <Link href="/" className="flex items-center gap-2">
-              <div className="w-10 h-10 bg-gradient-to-br from-energeticOrange to-trustworthyBlue rounded-lg flex items-center justify-center">
-                  <img src="/logo.png" alt="Upepo Teams Logo" className="w-10 h-10 object-contain" />
-              </div>
-              <span className="text-xl font-bold text-darkGray">Upepo Teams</span>
-            </Link>
-            <div className="hidden md:flex items-center gap-6">
-              <Link href="/" className="text-darkGray hover:text-energeticOrange">Home</Link>
-              <Link href="/about" className="text-darkGray hover:text-energeticOrange">About</Link>
-              <Link href="/teams" className="text-darkGray hover:text-energeticOrange">Teams</Link>
-              <Link href="/projects" className="text-darkGray hover:text-energeticOrange">Projects</Link>
-              <Link href="/mentors" className="text-darkGray hover:text-energeticOrange">Mentors</Link>
-              <Link href="/portfolio" className="text-darkGray hover:text-energeticOrange">Portfolio</Link>
-              <Link href="/dashboard" className="text-darkGray hover:text-energeticOrange">Dashboard</Link>
-              <Link href="/auth/signin" className="text-slate-600 hover:text-slate-900">Sign In</Link>
-              <Link href="/auth/signup" className="bg-upepo-blue text-white px-6 py-2 rounded-lg hover:bg-upepo-blue/90 transition">Get Started</Link>
-            </div>
-          </div>
-        </div>
-      </nav>
 
       {/* Hero Section */}
       <section className="py-16 px-4 sm:px-6 lg:px-8 bg-gradient-to-r from-upepo-blue/10 to-upepo-teal/10">

@@ -1,16 +1,20 @@
 import { PrismaAdapter } from "@auth/prisma-adapter";
+import type { Adapter } from "next-auth/adapters";
 import { NextAuthOptions } from "next-auth";
+import type { Provider } from "next-auth/providers/index";
 import CredentialsProvider from "next-auth/providers/credentials";
 import GithubProvider from "next-auth/providers/github";
 import GoogleProvider from "next-auth/providers/google";
 import { prisma } from "./prisma";
 import bcrypt from "bcryptjs";
-import { JWT } from "next-auth/jwt";
+
+export type AppRole = "MEMBER" | "MENTOR" | "ADMIN" | "COMPANY";
 
 declare module "next-auth" {
   interface Session {
     user: {
       id: string;
+      role: AppRole;
       email?: string | null;
       name?: string | null;
       image?: string | null;
@@ -18,79 +22,97 @@ declare module "next-auth" {
   }
   interface User {
     id: string;
+    role?: AppRole;
   }
 }
 
 declare module "next-auth/jwt" {
   interface JWT {
     id?: string;
+    role?: AppRole;
   }
 }
 
+const githubId = process.env.GITHUB_ID;
+const githubSecret = process.env.GITHUB_SECRET;
+// Accept both spellings: .env.example historically used GOOGLE_ID.
+const googleId = process.env.GOOGLE_CLIENT_ID || process.env.GOOGLE_ID;
+const googleSecret = process.env.GOOGLE_CLIENT_SECRET || process.env.GOOGLE_SECRET;
+
+/** OAuth providers that are actually configured (used to show/hide sign-in buttons). */
+export const enabledOAuthProviders = {
+  github: Boolean(githubId && githubSecret),
+  google: Boolean(googleId && googleSecret),
+};
+
+const providers: Provider[] = [];
+
+// Only register OAuth providers when their keys exist. Registering them with
+// undefined credentials makes sign-in fail at runtime.
+if (enabledOAuthProviders.github) {
+  providers.push(GithubProvider({ clientId: githubId!, clientSecret: githubSecret! }));
+}
+if (enabledOAuthProviders.google) {
+  providers.push(GoogleProvider({ clientId: googleId!, clientSecret: googleSecret! }));
+}
+
+providers.push(
+  CredentialsProvider({
+    name: "Credentials",
+    credentials: {
+      email: { label: "Email", type: "email" },
+      password: { label: "Password", type: "password" },
+    },
+    async authorize(credentials) {
+      if (!credentials?.email || !credentials?.password) return null;
+
+      const user = await prisma.user.findUnique({
+        where: { email: credentials.email.trim().toLowerCase() },
+      });
+      // OAuth-only accounts have no password and cannot use this form.
+      if (!user?.password) return null;
+
+      const valid = await bcrypt.compare(credentials.password, user.password);
+      if (!valid) return null;
+
+      return {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        image: user.image,
+        role: user.role,
+      };
+    },
+  })
+);
+
 export const authOptions: NextAuthOptions = {
-  adapter: PrismaAdapter(prisma),
-  providers: [
-    GithubProvider({
-      clientId: process.env.GITHUB_ID!,
-      clientSecret: process.env.GITHUB_SECRET!,
-    }),
-    GoogleProvider({
-      clientId: process.env.GOOGLE_CLIENT_ID!,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-    }),
-    CredentialsProvider({
-      name: "Credentials",
-      credentials: {
-        email: { label: "Email", type: "email" },
-        password: { label: "Password", type: "password" },
-      },
-      async authorize(credentials) {
-        if (!credentials?.email || !credentials?.password) {
-          return null;
-        }
-
-        const user = await prisma.user.findUnique({
-          where: { email: credentials.email },
-        });
-
-        if (!user) {
-          return null;
-        }
-
-        // For demo purposes, we'll store password hash
-        // In production, implement proper password hashing
-        const isPasswordValid = await bcrypt.compare(
-          credentials.password,
-          user.password || ""
-        );
-
-        if (!isPasswordValid) {
-          return null;
-        }
-
-        return {
-          id: user.id,
-          email: user.email,
-          name: user.name,
-          image: user.image,
-        };
-      },
-    }),
-  ],
+  adapter: PrismaAdapter(prisma) as Adapter,
+  providers,
   pages: {
     signIn: "/auth/signin",
     error: "/auth/error",
   },
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger }) {
       if (user) {
         token.id = user.id;
+        token.role = user.role;
+      }
+      // OAuth users (and role changes) need the role read from the database.
+      if (token.id && (!token.role || trigger === "update")) {
+        const dbUser = await prisma.user.findUnique({
+          where: { id: token.id },
+          select: { role: true },
+        });
+        token.role = (dbUser?.role as AppRole) ?? "MEMBER";
       }
       return token;
     },
     async session({ session, token }) {
       if (session.user) {
         session.user.id = token.id as string;
+        session.user.role = token.role ?? "MEMBER";
       }
       return session;
     },

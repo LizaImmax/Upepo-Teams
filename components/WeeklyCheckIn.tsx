@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { CheckCircle2, AlertCircle, TrendingUp, X } from "lucide-react";
 
 type HealthStatus = "green" | "yellow" | "red";
@@ -35,16 +36,31 @@ export default function WeeklyCheckIn({ teamId, weekNumber, onSubmit, onClose }:
 
   const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const router = useRouter();
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
-    if (onSubmit) {
-      onSubmit(formData);
+    setSaving(true);
+    setError("");
+    try {
+      const res = await fetch(`/api/teams/${teamId}/checkins`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ week: weekNumber, ...formData }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Couldn't save your check-in");
+      setSubmitted(true);
+      onSubmit?.(formData);
+      router.refresh();
+      setTimeout(() => onClose?.(), 1500);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't save your check-in");
+    } finally {
+      setSaving(false);
     }
-    // In real app, would send to API
-    setTimeout(() => {
-      if (onClose) onClose();
-    }, 2000);
   };
 
   const handleChange = (field: keyof CheckInData, value: string) => {
@@ -272,6 +288,10 @@ export default function WeeklyCheckIn({ teamId, weekNumber, onSubmit, onClose }:
             />
           </div>
 
+          {error && (
+            <div role="alert" className="p-4 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm font-medium">{error}</div>
+          )}
+
           {/* Submit Buttons */}
           <div className="flex gap-4 pt-4 border-t border-slate-200">
             {onClose && (
@@ -285,9 +305,10 @@ export default function WeeklyCheckIn({ teamId, weekNumber, onSubmit, onClose }:
             )}
             <button
               type="submit"
-              className="flex-1 bg-gradient-to-r from-upepo-blue to-upepo-teal text-white px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition"
+              disabled={saving}
+              className="flex-1 bg-gradient-to-r from-upepo-blue to-upepo-teal text-white px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition disabled:opacity-60"
             >
-              Submit Check-In
+              {saving ? "Submitting…" : "Submit Check-In"}
             </button>
           </div>
 

@@ -4,49 +4,6 @@ import { ArrowRight, Users, Target, Award, Briefcase } from "lucide-react";
 export default function Home() {
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
-      {/* Navigation */}
-      <nav className="border-b bg-softCream/80 backdrop-blur-sm sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center gap-2">
-              <img src="/logo.png" alt="Upepo Teams Logo" className="w-10 h-10 object-contain" />
-              <span className="text-xl font-bold text-darkGray">Upepo Teams</span>
-            </div>
-            <div className="hidden md:flex items-center gap-6">
-              <Link href="/" className="text-darkGray font-medium">
-                Home
-              </Link>
-              <Link href="/about" className="text-darkGray hover:text-energeticOrange transition">
-                About
-              </Link>
-              <Link href="/teams" className="text-darkGray hover:text-energeticOrange transition">
-                Teams
-              </Link>
-              <Link href="/projects" className="text-darkGray hover:text-energeticOrange transition">
-                Projects
-              </Link>
-              <Link href="/mentors" className="text-darkGray hover:text-energeticOrange transition">
-                Mentors
-              </Link>
-              <Link href="/portfolio" className="text-darkGray hover:text-energeticOrange transition">
-                Portfolio
-              </Link>
-              <Link href="/dashboard" className="text-darkGray hover:text-energeticOrange transition">
-                Dashboard
-              </Link>
-              <Link href="/auth/signin" className="text-darkGray hover:text-energeticOrange transition">
-                Sign In
-              </Link>
-              <Link 
-                href="/auth/signup" 
-                className="bg-energeticOrange text-white px-6 py-2 rounded-lg hover:bg-trustworthyBlue transition"
-              >
-                Get Started
-              </Link>
-            </div>
-          </div>
-        </div>
-      </nav>
 
       {/* Hero Section */}
       <section className="pt-20 pb-32 px-4 sm:px-6 lg:px-8">
