@@ -6,13 +6,16 @@ import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Github, Mail } from "lucide-react";
 
-export function SignInForm() {
+export function SignInForm({ providers = { github: false, google: false } }: { providers?: { github: boolean; google: boolean } }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  // Only follow same-site callback paths (prevents open redirects like ?callbackUrl=https://evil.com).
+  const rawCallback = searchParams.get("callbackUrl") || "";
+  const callbackUrl = rawCallback.startsWith("/") && !rawCallback.startsWith("//") ? rawCallback : "/dashboard";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -29,7 +32,8 @@ export function SignInForm() {
       if (result?.error) {
         setError("Invalid email or password");
       } else if (result?.ok) {
-        router.push(searchParams.get("callbackUrl") || "/dashboard");
+        router.push(callbackUrl);
+        router.refresh();
       }
     } catch (err) {
       setError("An error occurred. Please try again.");
@@ -42,7 +46,7 @@ export function SignInForm() {
     try {
       await signIn(provider, {
         redirect: true,
-        callbackUrl: searchParams.get("callbackUrl") || "/dashboard",
+        callbackUrl,
       });
     } catch (err) {
       setError("OAuth sign in failed. Please try again.");
@@ -57,8 +61,10 @@ export function SignInForm() {
           <p className="text-slate-600">Sign in to continue your journey</p>
         </div>
 
-        {/* OAuth Buttons */}
+        {/* OAuth Buttons (only the ones configured on the server) */}
+        {(providers.github || providers.google) && (
         <div className="space-y-3 mb-6">
+          {providers.github && (
           <button
             type="button"
             onClick={() => handleOAuthSignIn("github")}
@@ -68,6 +74,8 @@ export function SignInForm() {
             <Github className="w-5 h-5" />
             Continue with GitHub
           </button>
+          )}
+          {providers.google && (
           <button
             type="button"
             onClick={() => handleOAuthSignIn("google")}
@@ -77,7 +85,9 @@ export function SignInForm() {
             <Mail className="w-5 h-5" />
             Continue with Google
           </button>
+          )}
         </div>
+        )}
 
         {error && (
           <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm">
@@ -85,6 +95,7 @@ export function SignInForm() {
           </div>
         )}
 
+        {(providers.github || providers.google) && (
         <div className="relative mb-6">
           <div className="absolute inset-0 flex items-center">
             <div className="w-full border-t border-slate-300"></div>
@@ -93,6 +104,7 @@ export function SignInForm() {
             <span className="px-4 bg-white text-slate-500">Or sign in with email</span>
           </div>
         </div>
+        )}
 
         {/* Email Form */}
         <form onSubmit={handleSubmit} className="space-y-4">

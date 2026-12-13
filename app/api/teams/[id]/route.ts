@@ -1,115 +1,54 @@
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { handler, parseBody, requireUser, notFound, forbidden } from "@/lib/api";
+import { teamUpdateSchema } from "@/lib/validation";
+import { assertTeamManager } from "@/lib/permissions";
 
-// GET /api/teams/[id] - Get single team
-export async function GET(
-  request: NextRequest,
-  { params }: { params: { id: string } }
-) {
-  try {
-    const { id } = params;
+type Ctx = { params: { id: string } };
 
-    // TODO: Once database connected, fetch from Prisma
-    // const team = await prisma.team.findUnique({
-    //   where: { id },
-    //   include: {
-    //     creator: { select: { id: true, name: true, email: true } },
-    //     members: { include: { user: true } },
-    //   },
-    // });
+// GET /api/teams/[id]
+export const GET = handler(async (_req: Request, { params }: Ctx) => {
+  const team = await prisma.team.findUnique({
+    where: { id: params.id },
+    include: {
+      creator: { select: { id: true, name: true, image: true } },
+      project: true,
+      members: {
+        where: { status: { in: ["ACTIVE", "PENDING"] } },
+        include: { user: { select: { id: true, name: true, image: true, skills: true } } },
+        orderBy: { joinedAt: "asc" },
+      },
+      checkIns: { orderBy: { createdAt: "desc" }, take: 5 },
+    },
+  });
+  if (!team) throw notFound("Team");
+  return NextResponse.json({ team });
+});
 
-    // if (!team) {
-    //   return NextResponse.json(
-    //     { error: "Team not found" },
-    //     { status: 404 }
-    //   );
-    // }
+// PUT /api/teams/[id] - team leads only
+export const PUT = handler(async (req: Request, { params }: Ctx) => {
+  const user = await requireUser();
+  await assertTeamManager(params.id, user);
+  const data = await parseBody(req, teamUpdateSchema);
 
-    return NextResponse.json(
-      { message: "Team details endpoint ready for database integration" },
-      { status: 200 }
-    );
-  } catch (error) {
-    console.error("Error fetching team:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch team" },
-      { status: 500 }
-    );
-  }
-}
-
-// PUT /api/teams/[id] - Update team
-export async function PUT(
-  request: NextRequest,
-  { params }: { params: { id: string } }
-) {
-  try {
-    const session = await getServerSession(authOptions);
-
-    if (!session || !session.user?.email) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 401 }
-      );
+  if (data.maxMembers !== undefined) {
+    const active = await prisma.teamMember.count({ where: { teamId: params.id, status: "ACTIVE" } });
+    if (data.maxMembers < active) {
+      throw forbidden(`The team already has ${active} members; max size can't be lower than that`);
     }
-
-    const { id } = params;
-    const body = await request.json();
-    const { name, description, maxMembers } = body;
-
-    // TODO: Verify user is team leader
-    // TODO: Update team in database
-    // const team = await prisma.team.update({
-    //   where: { id },
-    //   data: { name, description, maxMembers },
-    // });
-
-    return NextResponse.json(
-      { message: "Team update endpoint ready for database integration" },
-      { status: 200 }
-    );
-  } catch (error) {
-    console.error("Error updating team:", error);
-    return NextResponse.json(
-      { error: "Failed to update team" },
-      { status: 500 }
-    );
   }
-}
 
-// DELETE /api/teams/[id] - Delete team
-export async function DELETE(
-  request: NextRequest,
-  { params }: { params: { id: string } }
-) {
-  try {
-    const session = await getServerSession(authOptions);
+  const team = await prisma.team.update({ where: { id: params.id }, data });
+  return NextResponse.json({ team });
+});
 
-    if (!session || !session.user?.email) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 401 }
-      );
-    }
+// DELETE /api/teams/[id] - creator or admin only
+export const DELETE = handler(async (_req: Request, { params }: Ctx) => {
+  const user = await requireUser();
+  const team = await prisma.team.findUnique({ where: { id: params.id }, select: { creatorId: true } });
+  if (!team) throw notFound("Team");
+  if (team.creatorId !== user.id && user.role !== "ADMIN") throw forbidden("Only the team creator can delete it");
 
-    const { id } = params;
-
-    // TODO: Verify user is team leader
-    // TODO: Delete team from database (cascade will handle members and projects)
-    // await prisma.team.delete({
-    //   where: { id },
-    // });
-
-    return NextResponse.json(
-      { message: "Team deleted successfully" },
-      { status: 200 }
-    );
-  } catch (error) {
-    console.error("Error deleting team:", error);
-    return NextResponse.json(
-      { error: "Failed to delete team" },
-      { status: 500 }
-    );
-  }
-}
+  await prisma.team.delete({ where: { id: params.id } });
+  return NextResponse.json({ message: "Team deleted" });
+});

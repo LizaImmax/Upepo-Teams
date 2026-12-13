@@ -1,95 +1,48 @@
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { handler, parseBody, requireUser, notFound, ApiError } from "@/lib/api";
+import { memberAddSchema } from "@/lib/validation";
+import { assertTeamManager } from "@/lib/permissions";
 
-// POST /api/teams/[id]/members - Add member to team
-export async function POST(
-  request: NextRequest,
-  { params }: { params: { id: string } }
-) {
-  try {
-    const session = await getServerSession(authOptions);
+type Ctx = { params: { id: string } };
 
-    if (!session || !session.user?.email) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 401 }
-      );
-    }
+// GET /api/teams/[id]/members
+export const GET = handler(async (_req: Request, { params }: Ctx) => {
+  const team = await prisma.team.findUnique({ where: { id: params.id }, select: { id: true, creatorId: true, maxMembers: true } });
+  if (!team) throw notFound("Team");
 
-    const { id } = params;
-    const body = await request.json();
-    const { userId, role = "MEMBER" } = body;
+  const members = await prisma.teamMember.findMany({
+    where: { teamId: params.id, status: { in: ["ACTIVE", "PENDING"] } },
+    include: { user: { select: { id: true, name: true, email: true, image: true } } },
+    orderBy: { joinedAt: "asc" },
+  });
+  return NextResponse.json({ members, creatorId: team.creatorId, maxMembers: team.maxMembers });
+});
 
-    if (!userId) {
-      return NextResponse.json(
-        { error: "Missing userId" },
-        { status: 400 }
-      );
-    }
+// POST /api/teams/[id]/members - lead adds an existing user by email
+export const POST = handler(async (req: Request, { params }: Ctx) => {
+  const user = await requireUser();
+  const team = await assertTeamManager(params.id, user);
+  const { email, role } = await parseBody(req, memberAddSchema);
 
-    // TODO: Verify user is team leader
-    // TODO: Check if user is already a member
-    // TODO: Check team is not at maxMembers
-    // TODO: Add member to team
-    // const member = await prisma.teamMember.create({
-    //   data: {
-    //     teamId: id,
-    //     userId,
-    //     role,
-    //   },
-    // });
+  const invitee = await prisma.user.findUnique({ where: { email }, select: { id: true } });
+  if (!invitee) throw new ApiError(404, "No Upepo Teams account uses that email. Ask them to sign up first.");
 
-    return NextResponse.json(
-      { message: "Member added to team" },
-      { status: 201 }
-    );
-  } catch (error) {
-    console.error("Error adding member:", error);
-    return NextResponse.json(
-      { error: "Failed to add member" },
-      { status: 500 }
-    );
-  }
-}
+  const activeCount = await prisma.teamMember.count({ where: { teamId: team.id, status: "ACTIVE" } });
+  if (activeCount >= team.maxMembers) throw new ApiError(409, "This team is full");
 
-// DELETE /api/teams/[id]/members/[userId] - Remove member from team
-export async function DELETE(
-  request: NextRequest,
-  { params }: { params: { id: string; userId: string } }
-) {
-  try {
-    const session = await getServerSession(authOptions);
+  const existing = await prisma.teamMember.findUnique({
+    where: { teamId_userId: { teamId: team.id, userId: invitee.id } },
+  });
+  if (existing?.status === "ACTIVE") throw new ApiError(409, "That person is already on the team");
 
-    if (!session || !session.user?.email) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 401 }
-      );
-    }
+  // Re-activates a member who previously left.
+  const member = await prisma.teamMember.upsert({
+    where: { teamId_userId: { teamId: team.id, userId: invitee.id } },
+    create: { teamId: team.id, userId: invitee.id, role, status: "ACTIVE" },
+    update: { role, status: "ACTIVE", leftAt: null },
+    include: { user: { select: { id: true, name: true, email: true, image: true } } },
+  });
 
-    const { id, userId } = params;
-
-    // TODO: Verify user is team leader or is the member being removed
-    // TODO: Remove member from team
-    // await prisma.teamMember.delete({
-    //   where: {
-    //     teamId_userId: {
-    //       teamId: id,
-    //       userId,
-    //     },
-    //   },
-    // });
-
-    return NextResponse.json(
-      { message: "Member removed from team" },
-      { status: 200 }
-    );
-  } catch (error) {
-    console.error("Error removing member:", error);
-    return NextResponse.json(
-      { error: "Failed to remove member" },
-      { status: 500 }
-    );
-  }
-}
+  return NextResponse.json({ member }, { status: 201 });
+});

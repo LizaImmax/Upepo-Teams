@@ -1,79 +1,40 @@
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { handler, parseBody, requireUser, badRequest, notFound, ApiError } from "@/lib/api";
+import { mentorshipRequestSchema } from "@/lib/validation";
 
-// GET /api/mentorship - Get all mentors or mentees
-export async function GET(request: NextRequest) {
-  try {
-    const { searchParams } = new URL(request.url);
-    const role = searchParams.get('role'); // 'mentor' or 'mentee'
+export const dynamic = "force-dynamic";
 
-    // TODO: Once database connected, fetch from Prisma
-    // const mentors = await prisma.user.findMany({
-    //   where: { isMentor: true },
-    //   select: { id: true, name: true, email: true, bio: true, expertise: true },
-    // });
+const person = { select: { id: true, name: true, email: true, image: true, headline: true, skills: true } };
 
-    return NextResponse.json(
-      {
-        mentors: [],
-        message: "Mentorship list will be populated once database is connected",
-      },
-      { status: 200 }
-    );
-  } catch (error) {
-    console.error("Error fetching mentorship data:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch mentorship data" },
-      { status: 500 }
-    );
+// GET /api/mentorship - the signed-in user's mentorships, as mentee and as mentor
+export const GET = handler(async () => {
+  const user = await requireUser();
+  const [asMentee, asMentor] = await Promise.all([
+    prisma.mentorship.findMany({ where: { menteeId: user.id }, include: { mentor: person }, orderBy: { createdAt: "desc" } }),
+    prisma.mentorship.findMany({ where: { mentorId: user.id }, include: { mentee: person }, orderBy: { createdAt: "desc" } }),
+  ]);
+  return NextResponse.json({ asMentee, asMentor });
+});
+
+// POST /api/mentorship - request mentorship from a mentor
+export const POST = handler(async (req: Request) => {
+  const user = await requireUser();
+  const { mentorId, message } = await parseBody(req, mentorshipRequestSchema);
+
+  if (mentorId === user.id) throw badRequest("You can't mentor yourself");
+  const mentor = await prisma.user.findUnique({ where: { id: mentorId }, select: { role: true } });
+  if (!mentor || mentor.role !== "MENTOR") throw notFound("Mentor");
+
+  const open = await prisma.mentorship.findFirst({
+    where: { mentorId, menteeId: user.id, status: { in: ["requested", "matched"] } },
+  });
+  if (open) {
+    throw new ApiError(409, open.status === "matched" ? "This mentor is already mentoring you" : "You already have a pending request with this mentor");
   }
-}
 
-// POST /api/mentorship - Create mentorship request or relationship
-export async function POST(request: NextRequest) {
-  try {
-    const session = await getServerSession(authOptions);
-
-    if (!session || !session.user?.email) {
-      return NextResponse.json(
-        { error: "Unauthorized - please sign in" },
-        { status: 401 }
-      );
-    }
-
-    const body = await request.json();
-    const { mentorId, message } = body;
-
-    if (!mentorId) {
-      return NextResponse.json(
-        { error: "Missing mentorId" },
-        { status: 400 }
-      );
-    }
-
-    // TODO: Once database connected, create mentorship in Prisma
-    // const mentorship = await prisma.mentorship.create({
-    //   data: {
-    //     menteeId: user.id,
-    //     mentorId,
-    //     status: "PENDING",
-    //     message,
-    //   },
-    // });
-
-    return NextResponse.json(
-      {
-        message: "Mentorship request sent successfully",
-        placeholder: true,
-      },
-      { status: 201 }
-    );
-  } catch (error) {
-    console.error("Error creating mentorship:", error);
-    return NextResponse.json(
-      { error: "Failed to create mentorship request" },
-      { status: 500 }
-    );
-  }
-}
+  const mentorship = await prisma.mentorship.create({
+    data: { mentorId, menteeId: user.id, message: message ?? null },
+  });
+  return NextResponse.json({ mentorship }, { status: 201 });
+});

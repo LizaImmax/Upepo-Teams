@@ -40,8 +40,10 @@ Break the "Certification Cliff" - where people have certificates but no real-wor
 - ✅ Browse mentor profiles with expertise areas and ratings
 - ✅ Mentor cards on team and project pages
 - ✅ Mentor bio, experience, and availability display
-- 🚧 Scheduling and booking system (UI ready, needs backend)
-- 🚧 1-on-1 and team session management
+- ✅ Mentorship requests (mentor accepts or declines)
+- ✅ Session booking: pick a date and time slot in your own timezone; clashes are blocked
+- ✅ Mentor confirms or declines, adds a meeting link, and marks the session completed; mentee leaves feedback
+- ✅ 1-on-1, code review, career and team sessions
 
 #### 💼 Portfolio Builder
 - ✅ Professional portfolio page with hero section
@@ -244,21 +246,15 @@ NEXTAUTH_URL="http://localhost:3000"
 NEXTAUTH_SECRET="generate-with-openssl-rand-base64-32"
 
 # Optional OAuth
+# (the sign-in buttons only appear when both values of a pair are set)
 GITHUB_ID=""
 GITHUB_SECRET=""
-GOOGLE_ID=""
-GOOGLE_SECRET=""
-
-# Email (for notifications)
-EMAIL_SERVER=""
-EMAIL_FROM=""
-
-# AWS S3 (for file uploads)
-AWS_REGION=""
-AWS_ACCESS_KEY_ID=""
-AWS_SECRET_ACCESS_KEY=""
-AWS_S3_BUCKET=""
+GOOGLE_CLIENT_ID=""
+GOOGLE_CLIENT_SECRET=""
 ```
+
+> ⚠️ `NEXTAUTH_SECRET` is **required in production**. Without it every `/api/auth/*` route returns 500,
+> sign-in breaks, and every signed-in page redirects to an error page.
 
 ## 🚀 Deployment
 
@@ -266,8 +262,25 @@ AWS_S3_BUCKET=""
 
 1. Push your code to GitHub
 2. Import project in Vercel
-3. Add environment variables
-4. Deploy!
+3. Add environment variables (at minimum `DATABASE_URL`, `NEXTAUTH_URL`, `NEXTAUTH_SECRET`)
+4. Apply the schema to the production database: `DATABASE_URL=... npm run db:push`
+   (the build only runs `prisma generate`; it does not change the database)
+5. Deploy!
+
+### Making someone a mentor or admin
+
+Mentors are users with the `MENTOR` role. An admin can change roles from `/admin`.
+To create the first admin, run this in the Supabase SQL editor:
+
+```sql
+UPDATE "User" SET role = 'ADMIN' WHERE email = 'you@example.com';
+```
+
+### Demo data
+
+`npm run db:seed` loads fictional demo accounts, teams, projects and a booked session.
+Every demo account uses the password `password123`. The seed refuses to run when
+`NODE_ENV=production`, so it isn't run against a live database by accident.
 
 ### Manual Deployment
 
@@ -285,6 +298,7 @@ npm start
 - `npm run db:push` - Push schema to database
 - `npm run db:studio` - Open Prisma Studio
 - `npm run db:migrate` - Create migration
+- `npm run db:seed` - Load demo data (local and preview only)
 
 ## 🎨 Brand
 

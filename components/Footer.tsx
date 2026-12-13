@@ -1,0 +1,41 @@
+import Link from "next/link";
+
+const sections = [
+  { title: "Platform", links: [["/teams", "Browse Teams"], ["/projects", "Projects"], ["/mentors", "Find Mentors"], ["/portfolio", "Portfolios"]] },
+  { title: "Company", links: [["/about", "About"], ["/blog", "Blog"], ["/careers", "Careers"], ["mailto:upepoecosystem@gmail.com", "Contact"]] },
+  { title: "Resources", links: [["/docs", "Documentation"], ["/guides", "Guides"], ["/faq", "FAQ"], ["/support", "Support"]] },
+];
+
+export function Footer() {
+  return (
+    <footer className="bg-slate-900 text-white pt-12 pb-8 px-4 sm:px-6 lg:px-8 mt-16">
+      <div className="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-5 gap-8">
+        <div className="col-span-2 flex flex-col items-start gap-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.png" alt="" className="w-12 h-12 object-contain rounded-md mb-1" />
+          <span className="text-xl font-bold">Upepo Teams</span>
+          <span className="text-slate-400 text-sm max-w-xs">Where learning meets doing. Build real products with a team and a mentor.</span>
+        </div>
+        {sections.map((s) => (
+          <div key={s.title}>
+            <h4 className="font-semibold mb-3">{s.title}</h4>
+            <ul className="space-y-2 text-slate-400 text-sm">
+              {s.links.map(([href, label]) => (
+                <li key={href}>
+                  {href.startsWith("mailto:") ? (
+                    <a href={href} className="hover:text-white transition">{label}</a>
+                  ) : (
+                    <Link href={href} className="hover:text-white transition">{label}</Link>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <div className="max-w-7xl mx-auto border-t border-slate-800 mt-10 pt-6 text-slate-500 text-xs text-center">
+        &copy; {new Date().getFullYear()} Upepo Teams. All rights reserved.
+      </div>
+    </footer>
+  );
+}

@@ -1,110 +1,50 @@
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { handler, parseBody, requireUser, notFound, forbidden, ApiError } from "@/lib/api";
+import { mentorshipUpdateSchema } from "@/lib/validation";
 
-// GET /api/mentorship/[id] - Get mentorship details
-export async function GET(
-  request: NextRequest,
-  { params }: { params: { id: string } }
-) {
-  try {
-    const { id } = params;
+type Ctx = { params: { id: string } };
 
-    // TODO: Once database connected, fetch from Prisma
-    // const mentorship = await prisma.mentorship.findUnique({
-    //   where: { id },
-    //   include: { mentor: true, mentee: true },
-    // });
-
-    return NextResponse.json(
-      { message: "Mentorship details endpoint ready for database integration" },
-      { status: 200 }
-    );
-  } catch (error) {
-    console.error("Error fetching mentorship:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch mentorship" },
-      { status: 500 }
-    );
-  }
+async function load(id: string, userId: string) {
+  const m = await prisma.mentorship.findUnique({
+    where: { id },
+    include: {
+      mentor: { select: { id: true, name: true, image: true, headline: true } },
+      mentee: { select: { id: true, name: true, image: true } },
+    },
+  });
+  if (!m || (m.mentorId !== userId && m.menteeId !== userId)) throw notFound("Mentorship");
+  return m;
 }
 
-// PUT /api/mentorship/[id] - Update mentorship status
-export async function PUT(
-  request: NextRequest,
-  { params }: { params: { id: string } }
-) {
-  try {
-    const session = await getServerSession(authOptions);
+export const GET = handler(async (_req: Request, { params }: Ctx) => {
+  const user = await requireUser();
+  return NextResponse.json({ mentorship: await load(params.id, user.id) });
+});
 
-    if (!session || !session.user?.email) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 401 }
-      );
-    }
+// PUT /api/mentorship/[id] - mentor accepts (matched) / declines; either side can complete
+export const PUT = handler(async (req: Request, { params }: Ctx) => {
+  const user = await requireUser();
+  const m = await load(params.id, user.id);
+  const { status } = await parseBody(req, mentorshipUpdateSchema);
 
-    const { id } = params;
-    const body = await request.json();
-    const { status } = body;
-
-    if (!status || !['PENDING', 'ACTIVE', 'COMPLETED', 'REJECTED'].includes(status)) {
-      return NextResponse.json(
-        { error: "Invalid status" },
-        { status: 400 }
-      );
-    }
-
-    // TODO: Update mentorship in database
-    // const mentorship = await prisma.mentorship.update({
-    //   where: { id },
-    //   data: { status },
-    // });
-
-    return NextResponse.json(
-      { message: "Mentorship updated successfully" },
-      { status: 200 }
-    );
-  } catch (error) {
-    console.error("Error updating mentorship:", error);
-    return NextResponse.json(
-      { error: "Failed to update mentorship" },
-      { status: 500 }
-    );
+  if (status === "matched" || status === "declined") {
+    if (m.mentorId !== user.id) throw forbidden("Only the mentor can respond to a request");
+    if (m.status !== "requested") throw new ApiError(409, `This request was already ${m.status}`);
   }
-}
+  if (status === "completed" && m.status !== "matched") throw new ApiError(409, "Only active mentorships can be completed");
 
-// DELETE /api/mentorship/[id] - End mentorship
-export async function DELETE(
-  request: NextRequest,
-  { params }: { params: { id: string } }
-) {
-  try {
-    const session = await getServerSession(authOptions);
+  const mentorship = await prisma.mentorship.update({ where: { id: m.id }, data: { status } });
+  return NextResponse.json({ mentorship });
+});
 
-    if (!session || !session.user?.email) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 401 }
-      );
-    }
-
-    const { id } = params;
-
-    // TODO: Delete mentorship from database
-    // await prisma.mentorship.delete({
-    //   where: { id },
-    // });
-
-    return NextResponse.json(
-      { message: "Mentorship ended successfully" },
-      { status: 200 }
-    );
-  } catch (error) {
-    console.error("Error deleting mentorship:", error);
-    return NextResponse.json(
-      { error: "Failed to end mentorship" },
-      { status: 500 }
-    );
+// DELETE /api/mentorship/[id] - mentee withdraws a pending request
+export const DELETE = handler(async (_req: Request, { params }: Ctx) => {
+  const user = await requireUser();
+  const m = await load(params.id, user.id);
+  if (m.menteeId !== user.id || m.status !== "requested") {
+    throw forbidden("Only pending requests can be withdrawn, by the person who sent them");
   }
-}
+  await prisma.mentorship.delete({ where: { id: m.id } });
+  return NextResponse.json({ message: "Request withdrawn" });
+});

@@ -1,170 +1,161 @@
-'use client';
+import Link from "next/link";
+import { CalendarDays, GraduationCap, Inbox, CalendarPlus, CheckCircle2 } from "lucide-react";
+import { prisma } from "@/lib/prisma";
+import { requirePageUser } from "@/lib/session";
+import { sessionInclude } from "@/lib/sessions";
+import { PageShell, Card } from "@/components/PageShell";
+import { Avatar } from "@/components/ui/Avatar";
+import { Badge } from "@/components/ui/Badge";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { SessionCard } from "@/components/mentorship/SessionCard";
+import { MentorshipRequestActions, WithdrawRequestButton, EndMentorshipButton } from "@/components/mentorship/Actions";
+import { mentorshipStatusLabel } from "@/lib/format";
 
-import { useState, useEffect } from 'react';
-import Link from 'next/link';
-import { Award, Users, MessageSquare, Calendar, Mail } from 'lucide-react';
+export const dynamic = "force-dynamic";
 
-interface Mentor {
-  id: string;
-  name: string;
-  email: string;
-  title: string;
-  expertise: string[];
-  status: 'PENDING' | 'ACTIVE' | 'COMPLETED';
-  startDate?: string;
-}
+export default async function MentorshipHubPage({ searchParams }: { searchParams: { booked?: string } }) {
+  const user = await requirePageUser("/mentorship/my-mentors");
+  const now = new Date();
+  const isMentor = user.role === "MENTOR";
+  const person = { select: { id: true, name: true, image: true, headline: true, email: true } };
 
-export default function MyMentorsPage() {
-  const [mentors, setMentors] = useState<Mentor[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<'all' | 'active' | 'pending' | 'completed'>('all');
+  const [asMentee, asMentor, upcoming, past] = await Promise.all([
+    prisma.mentorship.findMany({ where: { menteeId: user.id, status: { in: ["requested", "matched"] } }, include: { mentor: person }, orderBy: { createdAt: "desc" } }),
+    isMentor
+      ? prisma.mentorship.findMany({ where: { mentorId: user.id, status: { in: ["requested", "matched"] } }, include: { mentee: person }, orderBy: { createdAt: "asc" } })
+      : Promise.resolve([]),
+    prisma.mentorSession.findMany({
+      where: { OR: [{ mentorId: user.id }, { menteeId: user.id }], status: { in: ["requested", "scheduled"] }, scheduledAt: { gte: new Date(now.getTime() - 3 * 3600_000) } },
+      include: sessionInclude,
+      orderBy: { scheduledAt: "asc" },
+    }),
+    prisma.mentorSession.findMany({
+      where: {
+        OR: [{ mentorId: user.id }, { menteeId: user.id }],
+        AND: [{ OR: [{ status: { in: ["completed", "cancelled", "declined"] } }, { scheduledAt: { lt: new Date(now.getTime() - 3 * 3600_000) } }] }],
+      },
+      include: sessionInclude,
+      orderBy: { scheduledAt: "desc" },
+      take: 20,
+    }),
+  ]);
+  // A confirmed session whose time has passed still needs the mentor to mark it completed.
+  const needsCompletion = past.filter((s) => s.status === "scheduled" && s.mentorId === user.id);
+  const pastDone = past.filter((s) => !(s.status === "scheduled" && s.mentorId === user.id));
 
-  useEffect(() => {
-    // Fetch mentorship relationships
-    // Once database connected, fetch real data
-    setLoading(false);
-  }, []);
-
-  const filteredMentors = filter === 'all'
-    ? mentors
-    : mentors.filter(m => m.status.toLowerCase() === filter);
+  const incoming = asMentor.filter((m) => m.status === "requested");
+  const mentees = asMentor.filter((m) => m.status === "matched");
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-slate-50 to-white">
-      <div className="container mx-auto px-4 py-8">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-4xl font-bold text-darkGray mb-2">My Mentors</h1>
-          <p className="text-gray-600">Track your mentorship relationships and progress</p>
+    <PageShell title="Mentorship" subtitle="Your mentors, mentees and sessions in one place.">
+      {searchParams.booked && (
+        <div className="mb-6 p-4 rounded-lg bg-green-50 border border-green-200 text-green-900 flex items-center gap-2">
+          <CheckCircle2 className="w-5 h-5" /> Session requested. You&apos;ll see it confirmed here once your mentor accepts.
         </div>
+      )}
 
-        {/* Filter Tabs */}
-        <div className="flex gap-2 mb-8">
-          {['all', 'active', 'pending', 'completed'].map((tab) => (
-            <button
-              key={tab}
-              onClick={() => setFilter(tab as any)}
-              className={`px-4 py-2 rounded-lg font-medium transition ${
-                filter === tab
-                  ? 'bg-upepo-blue text-white'
-                  : 'bg-white text-darkGray border border-gray-200 hover:bg-gray-50'
-              }`}
-            >
-              {tab.charAt(0).toUpperCase() + tab.slice(1)}
-            </button>
-          ))}
-        </div>
-
-        {/* Mentors List */}
-        {loading ? (
-          <div className="flex items-center justify-center py-12">
-            <p className="text-gray-600">Loading mentors...</p>
-          </div>
-        ) : filteredMentors.length === 0 ? (
-          <div className="bg-white rounded-lg shadow-md border border-gray-200 p-12 text-center">
-            <Award className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-            <p className="text-gray-600 text-lg mb-4">
-              {filter === 'all'
-                ? "You don't have any mentors yet"
-                : `No ${filter} mentorships`}
-            </p>
-            <p className="text-gray-500 text-sm mb-6">
-              {filter === 'all'
-                ? 'Browse mentors and send a mentorship request to get started'
-                : 'Check other categories for mentorship relationships'}
-            </p>
-            <Link
-              href="/mentors"
-              className="inline-block px-6 py-2 bg-upepo-blue text-white rounded-lg hover:bg-opacity-90 transition"
-            >
-              Browse Mentors
-            </Link>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredMentors.map((mentor) => (
-              <div
-                key={mentor.id}
-                className="bg-white rounded-lg shadow-md border border-gray-200 p-6 hover:shadow-lg transition"
-              >
-                {/* Status Badge */}
-                <div className="flex justify-between items-start mb-4">
-                  <h3 className="text-lg font-bold text-darkGray">{mentor.name}</h3>
-                  <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                    mentor.status === 'ACTIVE'
-                      ? 'bg-green-100 text-green-800'
-                      : mentor.status === 'PENDING'
-                      ? 'bg-yellow-100 text-yellow-800'
-                      : 'bg-gray-100 text-gray-800'
-                  }`}>
-                    {mentor.status}
-                  </span>
-                </div>
-
-                {/* Mentor Info */}
-                <p className="text-sm text-gray-600 mb-3">{mentor.title}</p>
-
-                {/* Expertise */}
-                <div className="mb-4">
-                  <p className="text-xs font-semibold text-gray-600 mb-2">Expertise</p>
-                  <div className="flex flex-wrap gap-1">
-                    {mentor.expertise.slice(0, 3).map((skill) => (
-                      <span
-                        key={skill}
-                        className="px-2 py-1 bg-upepo-blue/10 text-upepo-blue rounded text-xs"
-                      >
-                        {skill}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Contact Info */}
-                <div className="mb-4 space-y-2 text-sm">
-                  <div className="flex items-center gap-2 text-gray-600">
-                    <Mail className="w-4 h-4" />
-                    <a href={`mailto:${mentor.email}`} className="hover:text-upepo-blue">
-                      {mentor.email}
-                    </a>
-                  </div>
-                  {mentor.startDate && (
-                    <div className="flex items-center gap-2 text-gray-600">
-                      <Calendar className="w-4 h-4" />
-                      <span>Started {new Date(mentor.startDate).toLocaleDateString()}</span>
+      <div className="grid lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-2 space-y-8">
+          {isMentor && incoming.length > 0 && (
+            <Card>
+              <h2 className="px-5 pt-5 text-lg font-semibold text-slate-900 flex items-center gap-2"><Inbox className="w-5 h-5" /> Mentorship requests ({incoming.length})</h2>
+              <ul className="divide-y divide-slate-100">
+                {incoming.map((m) => (
+                  <li key={m.id} className="p-5 flex flex-col sm:flex-row gap-4">
+                    <Avatar name={m.mentee.name ?? m.mentee.email} image={m.mentee.image} />
+                    <div className="flex-1 min-w-0">
+                      <p className="font-semibold text-slate-900">{m.mentee.name ?? m.mentee.email}</p>
+                      {m.message ? <p className="text-sm text-slate-600 whitespace-pre-line mt-1">{m.message}</p> : <p className="text-sm text-slate-400 mt-1">No message</p>}
                     </div>
-                  )}
-                </div>
+                    <MentorshipRequestActions id={m.id} />
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
 
-                {/* Actions */}
-                <div className="flex gap-2 pt-4 border-t">
-                  <button className="flex-1 px-3 py-2 bg-upepo-blue/10 text-upepo-blue rounded-lg hover:bg-upepo-blue/20 transition text-sm font-medium flex items-center justify-center gap-1">
-                    <MessageSquare className="w-4 h-4" />
-                    Message
-                  </button>
-                  <Link
-                    href={`/mentors/${mentor.id}`}
-                    className="flex-1 px-3 py-2 border border-upepo-blue text-upepo-blue rounded-lg hover:bg-blue-50 transition text-sm font-medium"
-                  >
-                    View Profile
-                  </Link>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+          {needsCompletion.length > 0 && (
+            <Card>
+              <h2 className="px-5 pt-5 text-lg font-semibold text-slate-900">Mark as completed</h2>
+              <ul className="divide-y divide-slate-100">
+                {needsCompletion.map((s) => <SessionCard key={s.id} s={s} viewerId={user.id} />)}
+              </ul>
+            </Card>
+          )}
 
-        {/* Info Banner */}
-        <div className="mt-8 bg-blue-50 border border-blue-200 rounded-lg p-6">
-          <p className="text-darkGray font-semibold mb-2">Mentorship Benefits</p>
-          <ul className="text-gray-700 space-y-1 text-sm">
-            <li>✓ Get personalized guidance from experienced professionals</li>
-            <li>✓ Learn industry best practices and avoid common pitfalls</li>
-            <li>✓ Build professional relationships and expand your network</li>
-            <li>✓ Accelerate your learning and career development</li>
-            <li>✓ Get feedback on projects and code reviews</li>
-          </ul>
+          <Card>
+            <h2 className="px-5 pt-5 text-lg font-semibold text-slate-900 flex items-center gap-2"><CalendarDays className="w-5 h-5" /> Upcoming sessions</h2>
+            {upcoming.length === 0 ? (
+              <p className="p-5 text-slate-500">No sessions booked. {asMentee.some((m) => m.status === "matched") ? "Book one with your mentor →" : "Once a mentor accepts your request, you can book sessions."}</p>
+            ) : (
+              <ul className="divide-y divide-slate-100">
+                {upcoming.map((s) => <SessionCard key={s.id} s={s} viewerId={user.id} />)}
+              </ul>
+            )}
+          </Card>
+
+          {pastDone.length > 0 && (
+            <Card>
+              <h2 className="px-5 pt-5 text-lg font-semibold text-slate-900">Past sessions</h2>
+              <ul className="divide-y divide-slate-100">
+                {pastDone.map((s) => <SessionCard key={s.id} s={s} viewerId={user.id} />)}
+              </ul>
+            </Card>
+          )}
         </div>
+
+        <aside className="space-y-6">
+          {!(isMentor && asMentee.length === 0) && (
+          <Card className="p-5">
+            <h2 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2"><GraduationCap className="w-5 h-5" /> My mentors</h2>
+            {asMentee.length === 0 ? (
+              <EmptyState icon={GraduationCap} title="No mentors yet" body="Find someone whose experience matches your goals." action={{ href: "/mentors", label: "Browse mentors" }} />
+            ) : (
+              <ul className="space-y-4">
+                {asMentee.map((m) => (
+                  <li key={m.id} className="flex gap-3">
+                    <Avatar name={m.mentor.name ?? "Mentor"} image={m.mentor.image} />
+                    <div className="flex-1 min-w-0">
+                      <Link href={`/mentors/${m.mentor.id}`} className="font-medium text-slate-900 hover:text-trustworthyBlue">{m.mentor.name}</Link>
+                      {m.mentor.headline && <p className="text-xs text-slate-500 truncate">{m.mentor.headline}</p>}
+                      <div className="flex items-center gap-3 mt-1.5">
+                        <Badge tone={mentorshipStatusLabel[m.status]!.tone}>{mentorshipStatusLabel[m.status]!.label}</Badge>
+                        {m.status === "matched" ? (
+                          <Link href={`/mentors/${m.mentor.id}/book`} className="inline-flex items-center gap-1 text-sm font-semibold text-energeticOrange hover:underline"><CalendarPlus className="w-4 h-4" /> Book</Link>
+                        ) : (
+                          <WithdrawRequestButton id={m.id} />
+                        )}
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+          )}
+
+          {isMentor && (
+            <Card className="p-5">
+              <h2 className="text-lg font-semibold text-slate-900 mb-4">My mentees ({mentees.length})</h2>
+              {mentees.length === 0 ? (
+                <p className="text-sm text-slate-500">Accepted mentees will appear here.</p>
+              ) : (
+                <ul className="space-y-3">
+                  {mentees.map((m) => (
+                    <li key={m.id} className="flex items-center gap-3">
+                      <Avatar name={m.mentee.name ?? m.mentee.email} image={m.mentee.image} size="sm" />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-slate-900 truncate">{m.mentee.name ?? m.mentee.email}</p>
+                        <EndMentorshipButton id={m.id} />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          )}
+        </aside>
       </div>
-    </main>
+    </PageShell>
   );
 }
