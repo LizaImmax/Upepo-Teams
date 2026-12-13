@@ -5,6 +5,8 @@ import { ProfileForm } from "@/components/ProfileForm";
 import { suggestHandle } from "@/lib/profile";
 import { whatsappEnabled } from "@/lib/whatsapp";
 
+export const metadata = { title: "Your profile · Upepo Teams" };
+
 export const dynamic = "force-dynamic";
 
 export default async function ProfileSettingsPage() {

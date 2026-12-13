@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import { SignInForm } from "./signin-form";
 import { enabledOAuthProviders } from "@/lib/auth";
 
+export const metadata = { title: "Sign in · Upepo Teams" };
+
 export default function SignInPage() {
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">

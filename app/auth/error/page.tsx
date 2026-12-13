@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
 
+export const metadata = { title: "Sign-in problem · Upepo Teams" };
+
 const messages: Record<string, string> = {
   Configuration:
     "Sign-in is temporarily unavailable because of a server configuration problem. Please try again later.",

@@ -12,7 +12,8 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed",
-    "test": "node --import tsx --test tests/*.test.ts"
+    "test": "node --import tsx --test tests/*.test.ts",
+    "e2e": "node e2e/core.js && node e2e/standout.js && node e2e/summary.js && node e2e/launch.js"
   },
   "prisma": {
     "seed": "node prisma/seed.mjs"

@@ -10,6 +10,8 @@ import { Badge } from "@/components/ui/Badge";
 import { teamStatusLabel, projectTypeLabel, difficultyLabel } from "@/lib/format";
 import type { Prisma } from "@prisma/client";
 
+export const metadata = { title: "Browse teams · Upepo Teams", description: "Find a team that needs your skills and build a real project with a mentor." };
+
 export const dynamic = "force-dynamic";
 
 export default async function TeamsPage({ searchParams }: { searchParams: { q?: string; status?: string } }) {

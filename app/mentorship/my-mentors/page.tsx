@@ -11,6 +11,8 @@ import { SessionCard } from "@/components/mentorship/SessionCard";
 import { MentorshipRequestActions, WithdrawRequestButton, EndMentorshipButton } from "@/components/mentorship/Actions";
 import { mentorshipStatusLabel } from "@/lib/format";
 
+export const metadata = { title: "Mentorship and sessions · Upepo Teams" };
+
 export const dynamic = "force-dynamic";
 
 export default async function MentorshipHubPage({ searchParams }: { searchParams: { booked?: string } }) {

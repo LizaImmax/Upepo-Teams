@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { handler, requireUser, badRequest } from "@/lib/api";
 import { ACTIVE_SESSION_STATUSES } from "@/lib/sessions";
+import { parseAvailability } from "@/lib/availability";
 
 type Ctx = { params: { id: string } };
 
@@ -22,7 +23,9 @@ export const GET = handler(async (req: Request, { params }: Ctx) => {
     },
     select: { scheduledAt: true, duration: true },
   });
+  const mentor = await prisma.user.findUnique({ where: { id: params.id }, select: { availability: true } });
   return NextResponse.json({
+    availability: parseAvailability(mentor?.availability),
     busy: sessions.map((s) => ({ start: s.scheduledAt, end: new Date(s.scheduledAt.getTime() + s.duration * 60_000) })),
   });
 });

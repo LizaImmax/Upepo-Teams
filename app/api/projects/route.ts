@@ -15,6 +15,7 @@ export const GET = handler(async (req: Request) => {
   const projects = await prisma.project.findMany({
     where: {
       isActive: true,
+      hiddenAt: null,
       ...(type && projectTypes.includes(type) && { type }),
       ...(difficulty && difficulties.includes(difficulty) && { difficulty }),
       ...(q && {

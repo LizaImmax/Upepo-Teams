@@ -22,7 +22,7 @@ export async function verifiedRecord(userId: string, teamId: string) {
       select: { week: true, accomplished: true, createdAt: true },
     }),
     prisma.endorsement.findMany({
-      where: { teamId, OR: [{ subjectId: userId }, { subjectId: null, kind: "organisation" }] },
+      where: { teamId, hiddenAt: null, OR: [{ subjectId: userId }, { subjectId: null, kind: "organisation" }] },
       include: { author: { select: { id: true, name: true, headline: true } } },
       orderBy: { createdAt: "asc" },
     }),

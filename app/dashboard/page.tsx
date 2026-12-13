@@ -10,6 +10,10 @@ import { teamStatusLabel, sessionStatusLabel } from "@/lib/format";
 import { healthForTeams } from "@/lib/checkins";
 import { healthStyle } from "@/lib/health";
 import { HealthDot } from "@/components/teams/HealthPanel";
+import { VerifyEmailBanner } from "@/components/auth/VerifyEmailBanner";
+import { emailEnabled } from "@/lib/email";
+
+export const metadata = { title: "Dashboard · Upepo Teams" };
 
 export const dynamic = "force-dynamic";
 
@@ -32,7 +36,7 @@ export default async function DashboardPage() {
     prisma.mentorship.count({ where: { menteeId: user.id, status: "matched" } }),
     user.role === "MENTOR" ? prisma.mentorship.count({ where: { mentorId: user.id, status: "requested" } }) : Promise.resolve(0),
     prisma.teamApplication.count({ where: { status: "pending", team: { OR: [{ creatorId: user.id }, { members: { some: { userId: user.id, status: "ACTIVE", role: { contains: "lead", mode: "insensitive" } } } }] } } }),
-    prisma.user.findUnique({ where: { id: user.id }, select: { bio: true, skills: true } }),
+    prisma.user.findUnique({ where: { id: user.id }, select: { bio: true, skills: true, email: true, emailVerified: true, password: true } }),
   ]);
 
   // Teams this mentor has worked with, worst health first.
@@ -73,6 +77,7 @@ export default async function DashboardPage() {
 
   return (
     <PageShell title={`Welcome back, ${firstName} 👋`} subtitle="Here's what's happening across your teams and mentorship.">
+      {emailEnabled() && profile?.password && !profile.emailVerified && <VerifyEmailBanner email={profile.email} />}
       {todo.length > 0 && (
         <Card className="p-5 mb-8 border-energeticOrange/40 bg-orange-50/40">
           <ul className="space-y-2">

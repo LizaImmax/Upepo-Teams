@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { signOut, useSession } from "next-auth/react";
-import { Menu, X, LogOut, LayoutDashboard, UserCircle2, Shield, CalendarDays, Briefcase } from "lucide-react";
+import { Menu, X, LogOut, LayoutDashboard, UserCircle2, MessageSquareHeart, Shield, CalendarDays, Briefcase } from "lucide-react";
 import { Avatar } from "./ui/Avatar";
 import { NotificationBell } from "./NotificationBell";
 
@@ -50,7 +50,8 @@ export function Navbar() {
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
     { href: "/mentorship/my-mentors", label: "Mentorship & sessions", icon: CalendarDays },
     { href: "/portfolio", label: "My portfolio", icon: Briefcase },
-    { href: "/settings/profile", label: "Profile settings", icon: UserCircle2 },
+    { href: "/feedback", label: "My feedback", icon: MessageSquareHeart },
+    { href: "/settings", label: "Settings", icon: UserCircle2 },
     ...(user?.role === "ADMIN" ? [{ href: "/admin", label: "Admin", icon: Shield }] : []),
   ];
 

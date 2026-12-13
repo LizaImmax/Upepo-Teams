@@ -7,6 +7,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { LocalTime } from "@/components/ui/LocalTime";
 import { MarkAllRead } from "@/components/MarkAllRead";
 
+export const metadata = { title: "Notifications · Upepo Teams" };
+
 export const dynamic = "force-dynamic";
 
 export default async function NotificationsPage() {

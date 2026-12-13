@@ -17,8 +17,10 @@ export const config = {
     "/mentorship/:path*",
     "/admin/:path*",
     "/users/:path*",
+    "/settings",
     "/settings/:path*",
     "/notifications",
+    "/feedback",
   ],
 };
 

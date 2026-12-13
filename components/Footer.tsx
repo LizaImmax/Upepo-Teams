@@ -36,6 +36,11 @@ export function Footer() {
       </div>
       <div className="max-w-7xl mx-auto border-t border-slate-800 mt-10 pt-6 text-slate-500 text-xs flex flex-col sm:flex-row items-center justify-between gap-3">
         <span>&copy; {new Date().getFullYear()} Upepo Teams. All rights reserved.</span>
+        <nav aria-label="Legal" className="flex gap-4">
+          <Link href="/privacy" className="hover:text-white transition">Privacy</Link>
+          <Link href="/terms" className="hover:text-white transition">Terms</Link>
+          <Link href="/conduct" className="hover:text-white transition">Code of conduct</Link>
+        </nav>
         <LiteToggle />
       </div>
     </footer>

@@ -8,6 +8,8 @@ import { Badge } from "@/components/ui/Badge";
 import { projectTypeLabel, difficultyLabel } from "@/lib/format";
 import type { Prisma, ProjectType, ProjectDifficulty } from "@prisma/client";
 
+export const metadata = { title: "Projects · Upepo Teams", description: "Project ideas and briefs your team can build." };
+
 export const dynamic = "force-dynamic";
 
 export default async function ProjectsPage({ searchParams }: { searchParams: { q?: string; type?: string; difficulty?: string } }) {
@@ -17,6 +19,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: { q
 
   const where: Prisma.ProjectWhereInput = {
     isActive: true,
+    hiddenAt: null,
     ...(type && { type }),
     ...(difficulty && { difficulty }),
     ...(q && {

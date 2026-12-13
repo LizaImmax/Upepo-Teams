@@ -23,7 +23,7 @@ const steps = [
 export default async function BriefsPage() {
   const [briefs, nextDay] = await Promise.all([
     prisma.project.findMany({
-      where: { isActive: true, type: { in: ["COMPANY_SPONSORED", "SOCIAL_IMPACT"] } },
+      where: { isActive: true, hiddenAt: null, type: { in: ["COMPANY_SPONSORED", "SOCIAL_IMPACT"] } },
       include: { _count: { select: { teams: true } } },
       orderBy: { createdAt: "desc" },
       take: 30,

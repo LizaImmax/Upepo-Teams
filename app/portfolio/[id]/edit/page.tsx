@@ -5,6 +5,8 @@ import { PageShell } from "@/components/PageShell";
 import { PortfolioForm } from "@/components/forms/PortfolioForm";
 import { linkableTeams } from "@/lib/portfolio";
 
+export const metadata = { title: "Edit portfolio project · Upepo Teams" };
+
 export const dynamic = "force-dynamic";
 
 export default async function EditPortfolioItemPage({ params }: { params: { id: string } }) {

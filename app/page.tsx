@@ -1,7 +1,12 @@
 import Link from "next/link";
-import { ArrowRight, Users, Target, Award, Briefcase } from "lucide-react";
+import { ArrowRight, Users, Target, Award, Briefcase, ShieldCheck, CalendarCheck, Smartphone, UserCheck } from "lucide-react";
+import { getPublicStats, showStats } from "@/lib/stats";
 
-export default function Home() {
+// Counts come from the database; refresh them hourly.
+export const revalidate = 3600;
+
+export default async function Home() {
+  const stats = await getPublicStats();
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
 
@@ -36,19 +41,31 @@ export default function Home() {
             </div>
           </div>
 
-          {/* Stats */}
+          {/* Stats: real counts only, otherwise what members get */}
           <div className="mt-20 grid grid-cols-2 md:grid-cols-4 gap-8 max-w-4xl mx-auto">
-            {[
-              { label: "Active Teams", value: "200+" },
-              { label: "Projects Completed", value: "500+" },
-              { label: "Expert Mentors", value: "150+" },
-              { label: "Job Placements", value: "70%" },
-            ].map((stat) => (
-              <div key={stat.label} className="text-center">
-                <div className="text-3xl font-bold text-upepo-blue mb-1">{stat.value}</div>
-                <div className="text-sm text-slate-600">{stat.label}</div>
-              </div>
-            ))}
+            {showStats(stats)
+              ? [
+                  { label: "Active teams", value: stats.activeTeams.toLocaleString() },
+                  { label: "Teams finished a project", value: stats.completedTeams.toLocaleString() },
+                  { label: "Mentors", value: stats.mentors.toLocaleString() },
+                  { label: "Members", value: stats.members.toLocaleString() },
+                ].map((stat) => (
+                  <div key={stat.label} className="text-center">
+                    <div className="text-3xl font-bold text-upepo-blue mb-1">{stat.value}</div>
+                    <div className="text-sm text-slate-600">{stat.label}</div>
+                  </div>
+                ))
+              : [
+                  { icon: CalendarCheck, label: "Weekly team check-ins" },
+                  { icon: UserCheck, label: "Mentor guidance" },
+                  { icon: ShieldCheck, label: "Mentor-verified portfolio" },
+                  { icon: Smartphone, label: "Works on low data" },
+                ].map(({ icon: Icon, label }) => (
+                  <div key={label} className="text-center">
+                    <Icon className="w-8 h-8 text-upepo-blue mx-auto mb-2" aria-hidden />
+                    <div className="text-sm font-medium text-slate-700">{label}</div>
+                  </div>
+                ))}
           </div>
         </div>
       </section>
@@ -307,57 +324,34 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Testimonials Section */}
+      {/* Proof Section (replaces placeholder testimonials until real members share stories) */}
       <section className="py-20 bg-slate-50 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
+        <div className="max-w-5xl mx-auto">
+          <div className="text-center mb-12">
             <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-4">
-              Success Stories from Our Community
+              Proof employers can check
             </h2>
             <p className="text-xl text-slate-600">
-              Real people, real results, real careers transformed
+              Every finished project becomes a public record of what you actually did
             </p>
           </div>
-
-          <div className="grid md:grid-cols-3 gap-8">
+          <div className="grid md:grid-cols-3 gap-6">
             {[
-              {
-                name: "Sarah Chen",
-                role: "Software Engineer at Google",
-                image: "📱",
-                quote: "Upepo Teams helped me go from bootcamp graduate to Google engineer. The real-world projects were exactly what I needed to stand out. My team and mentor believed in me when I doubted myself.",
-              },
-              {
-                name: "Marcus Johnson",
-                role: "Startup Co-founder",
-                image: "🚀",
-                quote: "I built my first product idea into reality through Upepo. The team collaboration and mentor guidance turned my side project into a revenue-generating startup. Now we're raising our Series A.",
-              },
-              {
-                name: "Priya Patel",
-                role: "Product Manager at Stripe",
-                image: "💼",
-                quote: "The portfolio I built through Upepo Teams was my ticket to tech. Three projects. Three different industries. One comprehensive portfolio that opened doors everywhere I applied.",
-              },
-            ].map((testimonial) => (
-              <div key={testimonial.name} className="bg-white rounded-xl p-8 shadow-sm border border-slate-200">
-                <div className="flex items-center gap-4 mb-4">
-                  <div className="w-12 h-12 bg-gradient-to-br from-upepo-blue to-upepo-teal rounded-full flex items-center justify-center text-2xl">
-                    {testimonial.image}
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-slate-900">{testimonial.name}</h4>
-                    <p className="text-sm text-slate-600">{testimonial.role}</p>
-                  </div>
-                </div>
-                <div className="flex gap-1 mb-4">
-                  {[...Array(5)].map((_, i) => (
-                    <span key={i} className="text-energeticOrange">★</span>
-                  ))}
-                </div>
-                <p className="text-slate-600 italic">"{testimonial.quote}"</p>
+              { title: "Your role, week by week", desc: "Weekly check-ins record what you worked on, so your contribution is clear, not just the team's." },
+              { title: "Signed off by your mentor", desc: "Your team's mentor confirms your role and adds a short statement to your record." },
+              { title: "A link you can share", desc: "Your public profile and certificate show the project, the team and who verified it." },
+            ].map((item) => (
+              <div key={item.title} className="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
+                <ShieldCheck className="w-6 h-6 text-upepo-teal mb-3" aria-hidden />
+                <h3 className="font-bold text-slate-900 mb-2">{item.title}</h3>
+                <p className="text-slate-600 text-sm">{item.desc}</p>
               </div>
             ))}
+          </div>
+          <div className="text-center mt-10">
+            <Link href="/briefs" className="font-semibold text-upepo-blue hover:underline">
+              See project briefs from real organisations →
+            </Link>
           </div>
         </div>
       </section>
@@ -398,7 +392,7 @@ export default function Home() {
               },
               {
                 question: "Is there a job placement guarantee?",
-                answer: "We don't guarantee jobs, but 70% of our Elite members get offers within 6 months. We provide resume coaching, interview prep, and access to our job board. The real value comes from building a strong portfolio and professional network.",
+                answer: "No. We don't guarantee jobs. What we give you is a portfolio of real team projects, each one verified by a mentor, plus a professional network. Elite members also get resume coaching and interview prep.",
               },
             ].map((faq, idx) => (
               <details key={idx} className="group cursor-pointer">

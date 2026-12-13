@@ -6,6 +6,8 @@ import { PageShell, Card } from "@/components/PageShell";
 import { Avatar } from "@/components/ui/Avatar";
 import { EmptyState } from "@/components/ui/EmptyState";
 
+export const metadata = { title: "My portfolio · Upepo Teams" };
+
 export const dynamic = "force-dynamic";
 
 export default async function PortfolioPage() {

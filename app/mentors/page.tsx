@@ -7,12 +7,16 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Avatar } from "@/components/ui/Avatar";
 import type { Prisma } from "@prisma/client";
 
+export const metadata = { title: "Find a mentor · Upepo Teams", description: "Working professionals who guide Upepo teams and members." };
+
 export const dynamic = "force-dynamic";
 
 export default async function MentorsPage({ searchParams }: { searchParams: { q?: string } }) {
   const q = searchParams.q?.trim();
   const where: Prisma.UserWhereInput = {
     role: "MENTOR",
+    deletedAt: null,
+    hiddenAt: null,
     ...(q && {
       OR: [
         { name: { contains: q, mode: "insensitive" } },

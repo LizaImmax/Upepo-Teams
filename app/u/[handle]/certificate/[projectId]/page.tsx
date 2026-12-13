@@ -7,7 +7,7 @@ import { PrintButton } from "@/components/ui/PrintButton";
 export const dynamic = "force-dynamic";
 
 async function load(handle: string, projectId: string) {
-  const user = await prisma.user.findUnique({ where: { handle: handle.toLowerCase() }, select: { id: true, name: true, handle: true } });
+  const user = await prisma.user.findFirst({ where: { handle: handle.toLowerCase(), hiddenAt: null, deletedAt: null }, select: { id: true, name: true, handle: true } });
   if (!user) return null;
   const project = await prisma.portfolioProject.findFirst({ where: { id: projectId, userId: user.id, isPublic: true } });
   if (!project?.teamId) return null;

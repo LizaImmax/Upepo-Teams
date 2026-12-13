@@ -4,6 +4,8 @@ import { requirePageUser } from "@/lib/session";
 import { PageShell } from "@/components/PageShell";
 import { MentorshipRequestForm } from "@/components/mentorship/MentorshipRequestForm";
 
+export const metadata = { title: "Request mentorship · Upepo Teams" };
+
 export const dynamic = "force-dynamic";
 
 export default async function MentorRequestPage({ params }: { params: { id: string } }) {

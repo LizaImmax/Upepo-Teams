@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { getProviders, signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { Github, Mail, CheckCircle2 } from "lucide-react";
+import { Turnstile } from "@/components/Turnstile";
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -18,6 +19,7 @@ export default function SignUpPage() {
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [oauth, setOauth] = useState({ github: false, google: false });
+  const [turnstileToken, setTurnstileToken] = useState<string | undefined>();
 
   // Only show OAuth buttons for providers configured on the server.
   useEffect(() => {
@@ -56,6 +58,7 @@ export default function SignUpPage() {
           name: formData.fullName,
           email: formData.email,
           password: formData.password,
+          turnstileToken,
         }),
       });
 
@@ -298,6 +301,8 @@ export default function SignUpPage() {
                     </label>
                   </div>
 
+                  <Turnstile onToken={setTurnstileToken} />
+
                   <button
                     type="submit"
                     disabled={isLoading}
@@ -319,7 +324,7 @@ export default function SignUpPage() {
               </div>
 
               <div className="mt-6 text-center text-xs text-slate-500">
-                <p>🎉 Join 500+ professionals building real projects</p>
+                <p>Free to join. Build real projects with a team.</p>
               </div>
             </div>
           </div>

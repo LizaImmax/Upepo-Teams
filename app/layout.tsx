@@ -7,10 +7,22 @@ import { Footer } from "@/components/Footer";
 
 const inter = Inter({ subsets: ["latin"] });
 
+const siteUrl = (process.env.NEXTAUTH_URL || "https://upepo-teams.vercel.app").replace(/\/$/, "");
+const siteDescription = "Join a team, build a real project with a mentor, and leave with a verified portfolio employers can check.";
+
 export const metadata: Metadata = {
-  title: "Upepo Teams - From Certified to Career-Ready",
-  description: "Join teams, work on real projects, build portfolios, and launch your career with expert mentorship.",
+  metadataBase: new URL(siteUrl),
+  title: "Upepo Teams · Build real products with your team",
+  description: siteDescription,
   icons: { icon: "/logo-96.png", apple: "/logo-384.png" },
+  openGraph: {
+    type: "website",
+    siteName: "Upepo Teams",
+    title: "Upepo Teams · Build real products with your team",
+    description: siteDescription,
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "Upepo Teams" }],
+  },
+  twitter: { card: "summary_large_image", title: "Upepo Teams", description: siteDescription, images: ["/og.png"] },
 };
 
 const liteScript = `try{var m=document.cookie.match(/(?:^|; )lite=([01])/);var on=m?m[1]==="1":!!(navigator.connection&&navigator.connection.saveData);if(on)document.documentElement.classList.add("lite")}catch(e){}`;

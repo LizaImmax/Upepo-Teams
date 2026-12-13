@@ -2,6 +2,8 @@ import { PageShell } from "@/components/PageShell";
 import { ProjectForm } from "@/components/forms/ProjectForm";
 import { projectTypes } from "@/lib/validation";
 
+export const metadata = { title: "Post a project · Upepo Teams" };
+
 export default function CreateProjectPage({ searchParams }: { searchParams: { type?: string } }) {
   const type = projectTypes.find((t) => t === searchParams.type);
   const isBrief = type === "COMPANY_SPONSORED";
