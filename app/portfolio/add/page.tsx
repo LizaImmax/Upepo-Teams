@@ -3,6 +3,8 @@ import { PortfolioForm } from "@/components/forms/PortfolioForm";
 import { requirePageUser } from "@/lib/session";
 import { linkableTeams } from "@/lib/portfolio";
 
+export const metadata = { title: "Add a portfolio project · Upepo Teams" };
+
 export const dynamic = "force-dynamic";
 
 export default async function AddPortfolioItemPage({ searchParams }: { searchParams: { teamId?: string } }) {

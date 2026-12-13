@@ -7,6 +7,8 @@ import { Avatar } from "@/components/ui/Avatar";
 import { EmptyState } from "@/components/ui/EmptyState";
 import type { Prisma } from "@prisma/client";
 
+export const metadata = { title: "Members · Upepo Teams" };
+
 export const dynamic = "force-dynamic";
 
 // Community directory. Emails are intentionally not shown: members contact each other through teams.

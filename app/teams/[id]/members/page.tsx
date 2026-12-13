@@ -6,6 +6,8 @@ import { PageShell } from "@/components/PageShell";
 import { MemberManager } from "@/components/teams/MemberManager";
 import { matchTeam } from "@/lib/matching";
 
+export const metadata = { title: "Team members · Upepo Teams" };
+
 export const dynamic = "force-dynamic";
 
 export default async function TeamMembersPage({ params }: { params: { id: string } }) {

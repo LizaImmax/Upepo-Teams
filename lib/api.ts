@@ -5,10 +5,13 @@ import { Prisma } from "@prisma/client";
 import { authOptions } from "./auth";
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(public status: number, message: string, public headers?: Record<string, string>) {
     super(message);
   }
 }
+
+export const tooManyRequests = (retryAfter: number) =>
+  new ApiError(429, "Too many attempts. Please wait a few minutes and try again.", { "Retry-After": String(retryAfter) });
 
 export const unauthorized = () => new ApiError(401, "Please sign in to continue");
 export const forbidden = (msg = "You don't have permission to do that") => new ApiError(403, msg);
@@ -45,7 +48,7 @@ export function handler<A extends unknown[]>(fn: (...args: A) => Promise<Respons
       return await fn(...args);
     } catch (err) {
       if (err instanceof ApiError) {
-        return NextResponse.json({ error: err.message }, { status: err.status });
+        return NextResponse.json({ error: err.message }, { status: err.status, headers: err.headers });
       }
       if (err instanceof ZodError) {
         const first = err.issues[0];

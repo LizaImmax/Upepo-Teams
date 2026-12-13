@@ -7,6 +7,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { LocalTime } from "@/components/ui/LocalTime";
 import { MarkAllRead } from "@/components/MarkAllRead";
 
+export const metadata = { title: "Notifications · Upepo Teams" };
+
 export const dynamic = "force-dynamic";
 
 export default async function NotificationsPage() {
@@ -28,7 +30,7 @@ export default async function NotificationsPage() {
                   <div className="min-w-0">
                     <p className={`text-slate-900 ${n.readAt ? "" : "font-semibold"}`}>{n.title}</p>
                     {n.body && <p className="text-sm text-slate-600 whitespace-pre-line">{n.body}</p>}
-                    <p className="text-xs text-slate-400 mt-1"><LocalTime date={n.createdAt} /></p>
+                    <p className="text-xs text-slate-500 mt-1"><LocalTime date={n.createdAt} /></p>
                   </div>
                 </div>
               );

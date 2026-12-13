@@ -3,6 +3,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { Users, Mail } from "lucide-react";
 
+export const metadata = { title: "Careers · Upepo Teams" };
+
 export default function CareersPage() {
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white py-20 px-4 sm:px-6 lg:px-8">

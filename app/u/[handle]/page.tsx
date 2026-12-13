@@ -6,12 +6,14 @@ import { prisma } from "@/lib/prisma";
 import { verifiedRecord } from "@/lib/portfolio";
 import { Card } from "@/components/PageShell";
 import { Avatar } from "@/components/ui/Avatar";
+import { ReportButton } from "@/components/moderation/ReportButton";
+import { getSessionUser } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
 const getProfile = (handle: string) =>
-  prisma.user.findUnique({
-    where: { handle: handle.toLowerCase() },
+  prisma.user.findFirst({
+    where: { handle: handle.toLowerCase(), hiddenAt: null, deletedAt: null },
     select: {
       id: true, name: true, image: true, headline: true, bio: true, location: true, linkedIn: true, github: true,
       skills: true, lookingForJob: true, handle: true,
@@ -35,6 +37,7 @@ export default async function PublicProfilePage({ params }: { params: { handle: 
   const projects = p.portfolioProjects.map((pp, i) => ({ ...pp, record: records[i] }));
   const verifiedCount = projects.filter((x) => x.record?.verified).length;
   const weeks = projects.reduce((n, x) => n + (x.record?.weeksCheckedIn ?? 0), 0);
+  const viewer = await getSessionUser();
   const teamsCount = await prisma.teamMember.count({ where: { userId: p.id, status: { in: ["ACTIVE", "COMPLETED"] } } });
 
   return (
@@ -168,6 +171,7 @@ export default async function PublicProfilePage({ params }: { params: { handle: 
         <p className="text-center text-sm text-slate-500">
           &ldquo;Verified&rdquo; means an Upepo mentor who worked with this person&apos;s team confirmed their role and work. <Link href="/about" className="underline">About Upepo Teams</Link>
         </p>
+        {viewer?.id !== p.id && <div className="flex justify-center"><ReportButton targetType="user" targetId={p.id} label="Report this profile" signedIn={!!viewer} /></div>}
       </div>
     </div>
   );

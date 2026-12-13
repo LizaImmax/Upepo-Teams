@@ -34,6 +34,15 @@ export const PUT = handler(async (req: Request, { params }: Ctx) => {
     if (m.status !== "requested") throw new ApiError(409, `This request was already ${m.status}`);
   }
   if (status === "completed" && m.status !== "matched") throw new ApiError(409, "Only active mentorships can be completed");
+  if (status === "matched") {
+    const me = await prisma.user.findUnique({ where: { id: user.id }, select: { maxMentees: true } });
+    if (me?.maxMentees != null) {
+      const matched = await prisma.mentorship.count({ where: { mentorId: user.id, status: "matched" } });
+      if (matched >= me.maxMentees) {
+        throw new ApiError(409, `You've reached your limit of ${me.maxMentees} mentees. Raise it in Settings → Availability, or finish a mentorship first.`);
+      }
+    }
+  }
 
   const mentorship = await prisma.mentorship.update({ where: { id: m.id }, data: { status } });
   if (status === "matched" || status === "declined") {

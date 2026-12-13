@@ -19,7 +19,7 @@ export function Footer() {
         </div>
         {sections.map((s) => (
           <div key={s.title}>
-            <h4 className="font-semibold mb-3">{s.title}</h4>
+            <h2 className="font-semibold mb-3 text-base">{s.title}</h2>
             <ul className="space-y-2 text-slate-400 text-sm">
               {s.links.map(([href, label]) => (
                 <li key={href}>
@@ -34,8 +34,13 @@ export function Footer() {
           </div>
         ))}
       </div>
-      <div className="max-w-7xl mx-auto border-t border-slate-800 mt-10 pt-6 text-slate-500 text-xs flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div className="max-w-7xl mx-auto border-t border-slate-800 mt-10 pt-6 text-slate-400 text-xs flex flex-col sm:flex-row items-center justify-between gap-3">
         <span>&copy; {new Date().getFullYear()} Upepo Teams. All rights reserved.</span>
+        <nav aria-label="Legal" className="flex gap-4">
+          <Link href="/privacy" className="hover:text-white transition">Privacy</Link>
+          <Link href="/terms" className="hover:text-white transition">Terms</Link>
+          <Link href="/conduct" className="hover:text-white transition">Code of conduct</Link>
+        </nav>
         <LiteToggle />
       </div>
     </footer>

@@ -23,7 +23,7 @@ const steps = [
 export default async function BriefsPage() {
   const [briefs, nextDay] = await Promise.all([
     prisma.project.findMany({
-      where: { isActive: true, type: { in: ["COMPANY_SPONSORED", "SOCIAL_IMPACT"] } },
+      where: { isActive: true, hiddenAt: null, type: { in: ["COMPANY_SPONSORED", "SOCIAL_IMPACT"] } },
       include: { _count: { select: { teams: true } } },
       orderBy: { createdAt: "desc" },
       take: 30,
@@ -36,7 +36,7 @@ export default async function BriefsPage() {
       title="Real briefs from real organisations"
       subtitle="Startups, NGOs and SMEs post real problems. Upepo teams solve them, and members leave with work an employer can check."
       actions={
-        <Link href="/projects/create?type=COMPANY_SPONSORED" className="inline-flex items-center gap-2 px-5 py-2.5 bg-energeticOrange text-white rounded-lg font-semibold hover:bg-orange-600">
+        <Link href="/projects/create?type=COMPANY_SPONSORED" className="inline-flex items-center gap-2 px-5 py-2.5 bg-energeticOrange text-white rounded-lg font-semibold hover:bg-orange-800">
           <Plus className="w-4 h-4" /> Post a brief
         </Link>
       }

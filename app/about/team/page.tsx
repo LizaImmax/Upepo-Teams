@@ -2,6 +2,8 @@
 import Link from "next/link";
 import { Linkedin, Twitter } from "lucide-react";
 
+export const metadata = { title: "Our team · Upepo Teams" };
+
 const teamMembers = [
   {
     name: "Lizza Mwangi",

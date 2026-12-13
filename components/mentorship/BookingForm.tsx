@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { CalendarDays } from "lucide-react";
 import { Card } from "../PageShell";
 import { ErrorBox, Select, SubmitButton, TextArea, TextInput, useApi } from "../forms/fields";
+import { type Availability, fitsAvailability, describeAvailability } from "@/lib/availability";
 
 type Busy = { start: number; end: number };
 
@@ -37,6 +38,7 @@ export function BookingForm({ mentorId, mentorName, teams }: { mentorId: string;
   const [topic, setTopic] = useState("");
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState<Busy[]>([]);
+  const [availability, setAvailability] = useState<Availability | null>(null);
   const tz = typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions().timeZone : "your timezone";
 
   // Load the mentor's busy blocks for the chosen day.
@@ -49,6 +51,7 @@ export function BookingForm({ mentorId, mentorName, teams }: { mentorId: string;
     fetch(`/api/mentors/${mentorId}/busy?from=${from.toISOString()}&to=${to.toISOString()}`)
       .then((r) => (r.ok ? r.json() : { busy: [] }))
       .then((j) => {
+        if (!cancelled) setAvailability(j.availability ?? null);
         if (!cancelled) setBusy(j.busy.map((b: { start: string; end: string }) => ({ start: +new Date(b.start), end: +new Date(b.end) })));
       })
       .catch(() => {});
@@ -63,12 +66,15 @@ export function BookingForm({ mentorId, mentorName, teams }: { mentorId: string;
     if (!y || !m || !d) return [];
     const out: { value: string; label: string; disabled: boolean }[] = [];
     const len = Number(duration) * 60_000;
-    for (let h = SLOT_START_HOUR; h < SLOT_END_HOUR; h++) {
+    // With weekly availability set, offer every half hour of the day and keep the ones inside it.
+    const [fromH, toH] = availability ? [0, 24] : [SLOT_START_HOUR, SLOT_END_HOUR];
+    for (let h = fromH; h < toH; h++) {
       for (const min of [0, 30]) {
         const start = new Date(y, m - 1, d, h, min);
         const s = start.getTime();
         const tooSoon = s - Date.now() < 60 * 60_000;
         const clash = busy.some((b) => b.start < s + len && b.end > s);
+        if (availability && !fitsAvailability(availability, start, Number(duration))) continue;
         out.push({
           value: start.toISOString(),
           label: start.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }),
@@ -77,7 +83,7 @@ export function BookingForm({ mentorId, mentorName, teams }: { mentorId: string;
       }
     }
     return out;
-  }, [date, duration, busy]);
+  }, [date, duration, busy, availability]);
 
   return (
     <Card className="p-6 sm:p-8">
@@ -148,7 +154,13 @@ export function BookingForm({ mentorId, mentorName, teams }: { mentorId: string;
                 </button>
               ))}
             </div>
+            {slots.length === 0 && (
+              <p className="text-sm text-slate-600 bg-slate-50 rounded-lg p-3">{mentorName} isn&apos;t available on this day. Try another date.</p>
+            )}
             <p className="text-xs text-slate-500 mt-2">Crossed-out times are taken or less than an hour away. {mentorName} confirms each request.</p>
+            {availability && (
+              <p className="text-xs text-slate-500 mt-1">{mentorName}&apos;s usual hours: {describeAvailability(availability).join(" · ")}</p>
+            )}
           </div>
         </section>
 

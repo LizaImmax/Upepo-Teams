@@ -1,7 +1,14 @@
 import Link from "next/link";
-import { Users, Target, Heart, TrendingUp, Award, Zap, Globe, MessageSquare } from "lucide-react";
+import { Users, Target, Heart, TrendingUp, Award, Zap, Globe, MessageSquare, ShieldCheck, CalendarCheck } from "lucide-react";
+import { getPublicStats, showStats } from "@/lib/stats";
 
-export default function AboutPage() {
+export const metadata = { title: "About · Upepo Teams", description: "Why Upepo Teams exists and how it works." };
+
+export const revalidate = 3600;
+
+export default async function AboutPage() {
+  const stats = await getPublicStats();
+  const real = showStats(stats);
   return (
     <div className="min-h-screen bg-gradient-to-b from-softCream to-white">
 
@@ -43,6 +50,31 @@ export default function AboutPage() {
                 Step into your full potential by delivering real-world projects with peers 
                 who share your drive and mentors who champion your success.
               </p>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              {(real
+                ? [
+                    { icon: Users, label: "Active teams", value: stats.activeTeams.toLocaleString(), color: "bg-blue-100 text-blue-800" },
+                    { icon: Award, label: "Mentors", value: stats.mentors.toLocaleString(), color: "bg-purple-100 text-purple-800" },
+                    { icon: TrendingUp, label: "Teams finished a project", value: stats.completedTeams.toLocaleString(), color: "bg-green-100 text-green-800" },
+                    { icon: Globe, label: "Members", value: stats.members.toLocaleString(), color: "bg-orange-100 text-orange-800" },
+                  ]
+                : [
+                    { icon: Users, label: "Real teams", value: "Teams", color: "bg-blue-100 text-blue-800" },
+                    { icon: Award, label: "Mentor guidance", value: "Mentors", color: "bg-purple-100 text-purple-800" },
+                    { icon: CalendarCheck, label: "Weekly check-ins", value: "Weekly", color: "bg-green-100 text-green-800" },
+                    { icon: ShieldCheck, label: "Verified records", value: "Proof", color: "bg-orange-100 text-orange-800" },
+                  ]
+              ).map((stat) => {
+                const Icon = stat.icon;
+                return (
+                  <div key={stat.label} className={`${stat.color} rounded-xl p-6`}>
+                    <Icon className="w-8 h-8 mb-3" />
+                    <div className="text-3xl font-bold mb-1">{stat.value}</div>
+                    <div className="text-sm font-medium">{stat.label}</div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -192,7 +224,7 @@ export default function AboutPage() {
 
           <div className="grid md:grid-cols-2 gap-8">
             <div className="bg-white rounded-xl p-8 shadow-sm border border-slate-200">
-              <div className="text-slate-400 font-bold mb-4">The Usual Approach</div>
+              <div className="text-slate-500 font-bold mb-4">The Usual Approach</div>
               <ul className="space-y-3 text-slate-600">
                 <li>• Watch videos, take notes, repeat</li>
                 <li>• Build practice projects on your own</li>
@@ -245,8 +277,8 @@ export default function AboutPage() {
               </p>
               
               <p className="text-slate-600 text-lg">
-                So we created it. We&apos;re just getting started: every team that launches, every
-                portfolio built, every career moved forward, that&apos;s the wind we create.
+                So we created it. Every team that launches, every portfolio built and every 
+                mentor sign-off is the wind we create, and we're just getting started.
               </p>
             </div>
           </div>
@@ -263,12 +295,13 @@ export default function AboutPage() {
             to help others do the same.
           </p>
           
-          <div className="grid md:grid-cols-1 max-w-sm mx-auto gap-6 mb-12">
+          <div className="grid md:grid-cols-3 gap-6 mb-12">
             {[
-              { role: "Founders", count: "3", desc: "Former bootcamp grads who struggled with the certification cliff" },
+              { role: "Founders", desc: "People who struggled with the gap between learning and a first job" },
+              { role: "Mentors", desc: real ? `${stats.mentors.toLocaleString()} working professionals guiding teams` : "Working professionals guiding teams" },
+              { role: "Community", desc: real ? `${stats.members.toLocaleString()} members building and learning together` : "Members building and learning together" },
             ].map((item) => (
               <div key={item.role} className="bg-white/10 backdrop-blur-sm rounded-xl p-6 border border-white/20">
-                <div className="text-4xl font-bold text-upepo-teal mb-2">{item.count}</div>
                 <div className="text-lg font-semibold mb-2">{item.role}</div>
                 <div className="text-sm text-slate-400">{item.desc}</div>
               </div>
@@ -291,7 +324,7 @@ export default function AboutPage() {
             Ready to Start Your Journey?
           </h2>
           <p className="text-xl text-white/90 mb-8">
-            Join professionals building their careers through real projects and mentorship
+            Build real projects with a team and a mentor, and leave with proof of what you did
           </p>
           <div className="flex gap-4 justify-center">
             <Link 

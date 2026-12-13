@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { handler, parseBody, requireUser } from "@/lib/api";
 import { stringList } from "@/lib/validation";
 import { normalisePhone } from "@/lib/whatsapp";
-import { reservedHandles } from "@/lib/profile";
+import { handleNotAllowed } from "@/lib/profile";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +28,7 @@ const profileSchema = z.object({
     .trim()
     .toLowerCase()
     .regex(/^[a-z0-9](?:[a-z0-9-]{1,28}[a-z0-9])$/, "use 3–30 letters, numbers or dashes")
-    .refine((h) => !reservedHandles.has(h), "that name is reserved")
+    .refine((h) => !handleNotAllowed(h), "that name isn't available")
     .nullish()
     .or(z.literal("").transform(() => null)),
   phone: z

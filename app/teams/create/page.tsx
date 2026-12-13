@@ -2,6 +2,8 @@ import { prisma } from "@/lib/prisma";
 import { PageShell } from "@/components/PageShell";
 import { TeamForm } from "@/components/forms/TeamForm";
 
+export const metadata = { title: "Create a team · Upepo Teams" };
+
 export const dynamic = "force-dynamic";
 
 export default async function CreateTeamPage({ searchParams }: { searchParams: { projectId?: string } }) {

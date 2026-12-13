@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Users, Target, Globe2, Pencil, UserCog, CheckCircle2, Circle, BadgeCheck, Building2, Presentation } from "lucide-react";
 import { prisma } from "@/lib/prisma";
@@ -17,6 +18,10 @@ import { HealthPanel } from "@/components/teams/HealthPanel";
 import { MentorSignOff, OrgFeedback, DemoDaySignup } from "@/components/teams/Endorse";
 import { SummaryCard } from "@/components/teams/SummaryCard";
 import { summariesEnabled } from "@/lib/summary";
+import { teamActivity } from "@/lib/activity";
+import { TeamFeed } from "@/components/teams/TeamFeed";
+import { GiveFeedback } from "@/components/teams/GiveFeedback";
+import { ReportButton } from "@/components/moderation/ReportButton";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +39,13 @@ const checkInHealth = {
   red: { label: "Needs help", cls: "text-red-700 bg-red-50" },
 } as Record<string, { label: string; cls: string }>;
 
+export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
+  const t = await prisma.team.findUnique({ where: { id: params.id }, select: { name: true, description: true, requiredSkills: true } });
+  if (!t) return { title: "Team not found · Upepo Teams" };
+  const description = t.description.slice(0, 160);
+  return { title: `${t.name} · Upepo Teams`, description, openGraph: { title: t.name, description } };
+}
+
 export default async function TeamDetailPage({ params }: { params: { id: string } }) {
   const team = await prisma.team.findUnique({
     where: { id: params.id },
@@ -47,6 +59,7 @@ export default async function TeamDetailPage({ params }: { params: { id: string 
       },
       checkIns: { orderBy: { createdAt: "desc" }, take: 20, include: { author: { select: { name: true } } } },
       endorsements: {
+        where: { hiddenAt: null },
         orderBy: { createdAt: "asc" },
         include: { author: { select: { id: true, name: true, headline: true } }, subject: { select: { id: true, name: true } } },
       },
@@ -111,6 +124,19 @@ export default async function TeamDetailPage({ params }: { params: { id: string 
     isManager && (team.status === "ACTIVE" || team.status === "COMPLETED")
       ? await prisma.demoDay.findMany({ where: { startsAt: { gt: new Date() } }, orderBy: { startsAt: "asc" }, take: 5 })
       : [];
+
+  // Activity feed and feedback: the team, its mentors and admins.
+  const insider = isMember || isTeamMentor || user?.role === "ADMIN";
+  const activity = insider ? await teamActivity(team.id) : [];
+  const feedbackOpen = (isMember || isTeamMentor) && (team.status === "ACTIVE" || team.status === "COMPLETED");
+  const given = feedbackOpen
+    ? await prisma.feedback.findMany({ where: { teamId: team.id, fromUserId: user!.id }, select: { toUserId: true, strengths: true, growthAreas: true, examples: true, isAnonymous: true } })
+    : [];
+  const mates = feedbackOpen
+    ? team.members
+        .filter((m) => m.userId !== user!.id && (m.status === "ACTIVE" || m.status === "COMPLETED"))
+        .map((m) => ({ id: m.userId, name: m.user.name, given: given.find((g) => g.toUserId === m.userId) }))
+    : [];
 
   return (
     <PageShell
@@ -279,11 +305,23 @@ export default async function TeamDetailPage({ params }: { params: { id: string 
                       <p className="text-sm text-slate-700"><span className="font-medium">Done:</span> {c.accomplished}</p>
                       <p className="text-sm text-slate-700"><span className="font-medium">Next:</span> {c.nextGoals}</p>
                       {c.blockers && <p className="text-sm text-red-700"><span className="font-medium">Blockers:</span> {c.blockers}</p>}
-                      <p className="text-xs text-slate-400 mt-1"><LocalTime date={c.createdAt} withTime={false} /></p>
+                      <p className="text-xs text-slate-500 mt-1"><LocalTime date={c.createdAt} withTime={false} /></p>
                     </li>
                   ))}
                 </ul>
               )}
+            </Card>
+          )}
+
+          {insider && user && (
+            <Card className="p-6">
+              <TeamFeed teamId={team.id} userId={user.id} canModerate={isManager || user.role === "ADMIN"} items={activity.map((a) => ({ ...a, at: a.at.toISOString() }))} />
+            </Card>
+          )}
+
+          {mates.length > 0 && (
+            <Card className="p-6">
+              <GiveFeedback teamId={team.id} mates={mates} asMentor={isTeamMentor && !isMember} />
             </Card>
           )}
         </div>
@@ -358,6 +396,7 @@ export default async function TeamDetailPage({ params }: { params: { id: string 
               ))}
             </ul>
           </Card>
+          {!isMember && <div className="px-1"><ReportButton targetType="team" targetId={team.id} label="Report this team" signedIn={!!user} /></div>}
         </aside>
       </div>
     </PageShell>

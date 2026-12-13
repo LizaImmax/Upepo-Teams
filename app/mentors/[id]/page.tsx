@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CalendarPlus, MapPin, Linkedin, Github, Send, Clock } from "lucide-react";
 import { prisma } from "@/lib/prisma";
@@ -7,14 +8,23 @@ import { PageShell, Card } from "@/components/PageShell";
 import { Avatar } from "@/components/ui/Avatar";
 import { mentorshipStatusLabel } from "@/lib/format";
 import { Badge } from "@/components/ui/Badge";
+import { ReportButton } from "@/components/moderation/ReportButton";
+import { describeAvailability, parseAvailability, spacesLeft } from "@/lib/availability";
 
 export const dynamic = "force-dynamic";
 
+export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
+  const m = await prisma.user.findFirst({ where: { id: params.id, role: "MENTOR", deletedAt: null, hiddenAt: null }, select: { name: true, headline: true } });
+  if (!m) return { title: "Mentor not found · Upepo Teams" };
+  const description = m.headline ? `${m.headline}. Mentor on Upepo Teams.` : "Mentor on Upepo Teams.";
+  return { title: `${m.name ?? "Mentor"} · Upepo Teams`, description, openGraph: { title: m.name ?? "Mentor", description, type: "profile" } };
+}
+
 export default async function MentorProfilePage({ params }: { params: { id: string } }) {
   const mentor = await prisma.user.findFirst({
-    where: { id: params.id, role: "MENTOR" },
+    where: { id: params.id, role: "MENTOR", deletedAt: null, hiddenAt: null },
     select: {
-      id: true, name: true, image: true, headline: true, bio: true, skills: true, location: true, linkedIn: true, github: true, timezone: true,
+      id: true, name: true, image: true, headline: true, bio: true, skills: true, location: true, linkedIn: true, github: true, timezone: true, availability: true, maxMentees: true,
       _count: { select: { mentorships: { where: { status: "matched" } }, mentoringSessions: { where: { status: "completed" } } } },
     },
   });
@@ -39,6 +49,8 @@ export default async function MentorProfilePage({ params }: { params: { id: stri
     ? await prisma.mentorship.findFirst({ where: { mentorId: mentor.id, menteeId: user.id }, orderBy: { createdAt: "desc" } })
     : null;
   const isSelf = user?.id === mentor.id;
+  const hours = describeAvailability(parseAvailability(mentor.availability));
+  const full = spacesLeft(mentor.maxMentees, mentor._count.mentorships) === 0;
   const status = mentorship?.status;
 
   return (
@@ -86,12 +98,15 @@ export default async function MentorProfilePage({ params }: { params: { id: stri
         <aside>
           <Card className="p-6 space-y-4">
             {isSelf ? (
-              <p className="text-slate-600">This is your public mentor profile. <Link href="/settings/profile" className="text-trustworthyBlue hover:underline">Edit it</Link>.</p>
+              <p className="text-slate-600">
+                This is your public mentor profile. <Link href="/settings/profile" className="text-trustworthyBlue hover:underline">Edit it</Link> or{" "}
+                <Link href="/settings/availability" className="text-trustworthyBlue hover:underline">set your hours</Link>.
+              </p>
             ) : status === "matched" ? (
               <>
                 <Badge tone="green">Your mentor</Badge>
                 <p className="text-sm text-slate-600">Book a 1-on-1, a code review, or a career chat.</p>
-                <Link href={`/mentors/${mentor.id}/book`} className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-energeticOrange text-white rounded-lg font-semibold hover:bg-orange-600">
+                <Link href={`/mentors/${mentor.id}/book`} className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-energeticOrange text-white rounded-lg font-semibold hover:bg-orange-800">
                   <CalendarPlus className="w-5 h-5" /> Book a session
                 </Link>
                 <Link href="/mentorship/my-mentors" className="block text-center text-sm text-trustworthyBlue hover:underline">See your sessions</Link>
@@ -101,6 +116,11 @@ export default async function MentorProfilePage({ params }: { params: { id: stri
                 <Badge tone={mentorshipStatusLabel.requested!.tone}>Request pending</Badge>
                 <p className="text-sm text-slate-600">{mentor.name?.split(" ")[0] ?? "The mentor"} will review your request. Once accepted, you can book sessions here.</p>
               </>
+            ) : full ? (
+              <>
+                <Badge tone="gray">Not taking new mentees</Badge>
+                <p className="text-sm text-slate-600">{mentor.name?.split(" ")[0] ?? "This mentor"} is mentoring as many people as they can right now. <Link href="/mentors" className="text-trustworthyBlue hover:underline">Find another mentor</Link>.</p>
+              </>
             ) : (
               <>
                 <h2 className="text-lg font-semibold text-slate-900">Work with {mentor.name?.split(" ")[0] ?? "this mentor"}</h2>
@@ -108,13 +128,20 @@ export default async function MentorProfilePage({ params }: { params: { id: stri
                 {status === "declined" && <p className="text-sm text-amber-700">Your last request wasn&apos;t accepted. You can try again with more detail on your goals.</p>}
                 <Link
                   href={user ? `/mentors/${mentor.id}/request` : `/auth/signin?callbackUrl=/mentors/${mentor.id}`}
-                  className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-energeticOrange text-white rounded-lg font-semibold hover:bg-orange-600"
+                  className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-energeticOrange text-white rounded-lg font-semibold hover:bg-orange-800"
                 >
                   <Send className="w-4 h-4" /> {user ? "Request mentorship" : "Sign in to request"}
                 </Link>
               </>
             )}
+            {hours.length > 0 && (
+              <div className="pt-4 border-t border-slate-100">
+                <h3 className="text-sm font-semibold text-slate-900 mb-1">Usual hours</h3>
+                <ul className="text-sm text-slate-600 space-y-0.5">{hours.map((h) => <li key={h}>{h}</li>)}</ul>
+              </div>
+            )}
           </Card>
+          {!isSelf && <div className="mt-3 px-1"><ReportButton targetType="user" targetId={mentor.id} signedIn={!!user} /></div>}
         </aside>
       </div>
     </PageShell>

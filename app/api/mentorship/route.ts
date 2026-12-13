@@ -24,8 +24,12 @@ export const POST = handler(async (req: Request) => {
   const { mentorId, message } = await parseBody(req, mentorshipRequestSchema);
 
   if (mentorId === user.id) throw badRequest("You can't mentor yourself");
-  const mentor = await prisma.user.findUnique({ where: { id: mentorId }, select: { role: true } });
-  if (!mentor || mentor.role !== "MENTOR") throw notFound("Mentor");
+  const mentor = await prisma.user.findUnique({ where: { id: mentorId }, select: { role: true, maxMentees: true, deletedAt: true } });
+  if (!mentor || mentor.role !== "MENTOR" || mentor.deletedAt) throw notFound("Mentor");
+  if (mentor.maxMentees != null) {
+    const matched = await prisma.mentorship.count({ where: { mentorId, status: "matched" } });
+    if (matched >= mentor.maxMentees) throw new ApiError(409, "This mentor isn't taking new mentees right now. Try another mentor.");
+  }
 
   const open = await prisma.mentorship.findFirst({
     where: { mentorId, menteeId: user.id, status: { in: ["requested", "matched"] } },

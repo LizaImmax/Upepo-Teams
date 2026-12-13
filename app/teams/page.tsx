@@ -10,6 +10,8 @@ import { Badge } from "@/components/ui/Badge";
 import { teamStatusLabel, projectTypeLabel, difficultyLabel } from "@/lib/format";
 import type { Prisma } from "@prisma/client";
 
+export const metadata = { title: "Browse teams · Upepo Teams", description: "Find a team that needs your skills and build a real project with a mentor." };
+
 export const dynamic = "force-dynamic";
 
 export default async function TeamsPage({ searchParams }: { searchParams: { q?: string; status?: string } }) {
@@ -44,7 +46,7 @@ export default async function TeamsPage({ searchParams }: { searchParams: { q?: 
       title="Find or start your team"
       subtitle="Join a team that matches your interests, or start your own and invite others to build something meaningful together."
       actions={
-        <Link href="/teams/create" className="inline-flex items-center gap-2 px-5 py-2.5 bg-energeticOrange text-white rounded-lg font-semibold hover:bg-orange-600 transition">
+        <Link href="/teams/create" className="inline-flex items-center gap-2 px-5 py-2.5 bg-energeticOrange text-white rounded-lg font-semibold hover:bg-orange-800 transition">
           <Plus className="w-4 h-4" /> Create team
         </Link>
       }
@@ -127,7 +129,7 @@ export default async function TeamsPage({ searchParams }: { searchParams: { q?: 
                     <Users className="w-4 h-4" /> {t._count.members}/{t.maxMembers} members
                   </span>
                   {t.status === "FORMING" && spots > 0 ? (
-                    <span className="font-semibold text-freshGreen brightness-75">{spots} spot{spots === 1 ? "" : "s"} open</span>
+                    <span className="font-semibold text-green-700">{spots} spot{spots === 1 ? "" : "s"} open</span>
                   ) : t.preferredTimezone ? (
                     <span className="flex items-center gap-1 truncate max-w-[50%]"><Globe2 className="w-4 h-4" />{t.preferredTimezone.split(" ")[0]}</span>
                   ) : null}

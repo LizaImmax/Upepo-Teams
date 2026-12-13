@@ -7,7 +7,7 @@ import { PrintButton } from "@/components/ui/PrintButton";
 export const dynamic = "force-dynamic";
 
 async function load(handle: string, projectId: string) {
-  const user = await prisma.user.findUnique({ where: { handle: handle.toLowerCase() }, select: { id: true, name: true, handle: true } });
+  const user = await prisma.user.findFirst({ where: { handle: handle.toLowerCase(), hiddenAt: null, deletedAt: null }, select: { id: true, name: true, handle: true } });
   if (!user) return null;
   const project = await prisma.portfolioProject.findFirst({ where: { id: projectId, userId: user.id, isPublic: true } });
   if (!project?.teamId) return null;
@@ -57,7 +57,7 @@ export default async function CertificatePage({ params }: { params: { handle: st
             <p className="text-slate-500">Date completed</p>
           </div>
         </div>
-        <p className="mt-10 text-xs text-slate-400">Check this certificate at /u/{user.handle}/certificate/{project.id}</p>
+        <p className="mt-10 text-xs text-slate-500">Check this certificate at /u/{user.handle}/certificate/{project.id}</p>
       </article>
     </div>
   );

@@ -6,6 +6,7 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import GithubProvider from "next-auth/providers/github";
 import GoogleProvider from "next-auth/providers/google";
 import { prisma } from "./prisma";
+import { LIMITS, clientIp, hit, reset } from "./ratelimit";
 import bcrypt from "bcryptjs";
 
 export type AppRole = "MEMBER" | "MENTOR" | "ADMIN" | "COMPANY";
@@ -63,17 +64,23 @@ providers.push(
       email: { label: "Email", type: "email" },
       password: { label: "Password", type: "password" },
     },
-    async authorize(credentials) {
+    async authorize(credentials, req) {
       if (!credentials?.email || !credentials?.password) return null;
+      const email = credentials.email.trim().toLowerCase();
 
-      const user = await prisma.user.findUnique({
-        where: { email: credentials.email.trim().toLowerCase() },
-      });
+      // Slow down password guessing: per address and per IP.
+      const ip = clientIp(req?.headers as Record<string, string> | undefined);
+      const byIp = hit(`signin-ip:${ip}`, LIMITS.signinPerIp);
+      const byEmail = hit(`signin-email:${email}`, LIMITS.signinPerEmail);
+      if (!byIp.ok || !byEmail.ok) throw new Error("RateLimited");
+
+      const user = await prisma.user.findUnique({ where: { email } });
       // OAuth-only accounts have no password and cannot use this form.
       if (!user?.password) return null;
 
       const valid = await bcrypt.compare(credentials.password, user.password);
       if (!valid) return null;
+      reset(`signin-email:${email}`);
 
       return {
         id: user.id,

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Clock, Users, Pencil, Building2, BookOpen, Trophy, Plus } from "lucide-react";
 import { prisma } from "@/lib/prisma";
@@ -6,6 +7,7 @@ import { getSessionUser } from "@/lib/session";
 import { PageShell, Card } from "@/components/PageShell";
 import { Badge } from "@/components/ui/Badge";
 import { projectTypeLabel, difficultyLabel, teamStatusLabel } from "@/lib/format";
+import { ReportButton } from "@/components/moderation/ReportButton";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +18,13 @@ const journey = [
   { stage: "Reflection", weeks: "Week 9", text: "Retrospective, peer feedback and portfolio write-ups." },
   { stage: "Showcase", weeks: "Week 10", text: "Demo what you shipped to mentors, employers and the community." },
 ];
+
+export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
+  const p = await prisma.project.findFirst({ where: { id: params.id, hiddenAt: null }, select: { title: true, description: true } });
+  if (!p) return { title: "Project not found · Upepo Teams" };
+  const description = p.description.slice(0, 160);
+  return { title: `${p.title} · Upepo Teams`, description, openGraph: { title: p.title, description } };
+}
 
 export default async function ProjectDetailPage({ params }: { params: { id: string } }) {
   const project = await prisma.project.findUnique({
@@ -28,9 +37,10 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
       },
     },
   });
-  if (!project || (!project.isActive && !project.teams.length)) notFound();
-
   const user = await getSessionUser();
+  if (!project || (!project.isActive && !project.teams.length)) notFound();
+  if (project.hiddenAt && user?.role !== "ADMIN" && user?.id !== project.creatorId) notFound();
+
   const canEdit = !!user && (user.id === project.creatorId || user.role === "ADMIN");
   const recruiting = project.teams.filter((t) => t.status === "FORMING" && t._count.members < t.maxMembers);
 
@@ -110,7 +120,7 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
               {recruiting.length ? `${recruiting.length} team${recruiting.length === 1 ? " is" : "s are"} recruiting.` : "No team is recruiting yet. Start one!"}
             </p>
             {project.isActive && (
-              <Link href={`/teams/create?projectId=${project.id}`} className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-energeticOrange text-white rounded-lg font-semibold hover:bg-orange-600">
+              <Link href={`/teams/create?projectId=${project.id}`} className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-energeticOrange text-white rounded-lg font-semibold hover:bg-orange-800">
                 <Plus className="w-4 h-4" /> Start a team
               </Link>
             )}
@@ -132,6 +142,11 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
                 ))}
               </ul>
             </Card>
+          )}
+          {user?.id !== project.creatorId && (
+            <div className="px-1">
+              <ReportButton targetType="brief" targetId={project.id} label="Report this project" signedIn={!!user} />
+            </div>
           )}
         </aside>
       </div>
