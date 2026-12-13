@@ -355,7 +355,7 @@ npm start
 ## 📧 Contact
 
 - Website: [upepoteams.io](https://upepoteams.io)
-- Email: hello@upepoteams.io
+- Email: upepoecosystem@gmail.com
 - Twitter: [@upepoteams](https://twitter.com/upepoteams)
 
 ## 📄 License

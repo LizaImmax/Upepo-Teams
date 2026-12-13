@@ -319,7 +319,7 @@ export default function SignUpPage() {
               </div>
 
               <div className="mt-6 text-center text-xs text-slate-500">
-                <p>🎉 Join 500+ professionals building real projects</p>
+                <p>🎉 Join professionals building real projects</p>
               </div>
             </div>
           </div>

@@ -308,7 +308,7 @@ npm install
 - **Documentation**: Read [README.md](./README.md) and [ARCHITECTURE.md](./ARCHITECTURE.md)
 - **Issues**: Check existing issues or create a new one
 - **Discussions**: Join community discussions
-- **Email**: hello@upepoteams.io
+- **Email**: upepoecosystem@gmail.com
 
 ## 🎉 You're All Set!
 
