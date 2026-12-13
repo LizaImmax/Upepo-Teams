@@ -334,7 +334,8 @@ the migrations drift apart.
 ### Cloudflare Workers
 
 The app also runs on Cloudflare Workers through [OpenNext](https://opennext.js.org/cloudflare).
-Use the **Workers Paid** plan: the free plan allows 10 ms of CPU per request, too little for\nserver-rendered pages with Prisma. (The compressed bundle is about 2.4 MB.)
+Use the **Workers Paid** plan: the free plan allows 10 ms of CPU per request, too little for
+server-rendered pages with Prisma. (The compressed bundle is about 2.4 MB.)
 
 1. Create a Hyperdrive config pointing at your Postgres (Supabase: use the direct or session-pooler
    connection string, port 5432):
